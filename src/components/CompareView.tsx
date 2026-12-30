@@ -14,6 +14,15 @@ import {
   getHardwareTarget,
   getQuantPreset,
 } from '../utils/quantMath';
+import { BADGE_TONES, getModelBadges, getModelOneLiner } from '../utils/plainLanguage';
+import {
+  CollapseButton,
+  GlossaryTrigger,
+  Hint,
+  MoreDetail,
+  WhyCompared,
+  useSectionOpen,
+} from './ProgressiveDisclosure';
 
 interface CompareViewProps {
   curatedModels: CuratedModel[];
@@ -80,6 +89,7 @@ function ModelDiffColumn({
     }
   );
 
+  const plainBadges = getModelBadges(model);
   const activeExpertPct = Math.min(100, Math.max(4, (model.experts.activeRouted / model.experts.total) * 100));
   const totalBarDenom = Math.max(1, mem.totalSystemGb);
   const backbonePct = (mem.backboneVramGb / totalBarDenom) * 100;
@@ -101,6 +111,19 @@ function ModelDiffColumn({
             {model.name}
           </h3>
           <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed mt-2">{model.summary}</p>
+          <p className="text-[11px] text-ink mt-2 bg-lapis-soft/50 border border-lapis/15 rounded-md px-2.5 py-1.5 leading-relaxed">
+            {getModelOneLiner(model)}
+          </p>
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {plainBadges.map((badge) => (
+              <span
+                key={badge.label}
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[10px] font-medium ${BADGE_TONES[badge.tone]}`}
+              >
+                {badge.term ? <GlossaryTrigger termKey={badge.term}>{badge.label}</GlossaryTrigger> : badge.label}
+              </span>
+            ))}
+          </div>
         </div>
         <div className="text-right shrink-0 font-mono tabular-nums">
           <div className="text-base font-semibold" style={{ color: fam.ink }}>
@@ -112,6 +135,7 @@ function ModelDiffColumn({
       </div>
 
       {/* Repeating Layer Pattern Schematic */}
+      <MoreDetail id={`compare-${model.id}-layers`} label="More detail: layer block pattern">
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
           <span className="text-xs font-semibold text-ink">Layer Block Pattern</span>
@@ -135,11 +159,12 @@ function ModelDiffColumn({
           )}
         </div>
       </div>
+      </MoreDetail>
 
       {/* MoE Expert Routing Bar */}
       <div>
         <div className="flex items-baseline justify-between gap-2 mb-2">
-          <span className="text-xs font-semibold text-ink">MoE Expert Routing</span>
+          <span className="text-xs font-semibold text-ink inline-flex items-center gap-1">MoE Expert Routing <Hint termKey="moe" /></span>
           <span className="text-[11px] text-ink-muted">
             {model.experts.latent ? 'LatentMoE projection' : 'Standard FFN experts'}
             {model.looped ? ' · Looped depth' : ''}
@@ -167,8 +192,10 @@ function ModelDiffColumn({
       {/* Stacked Memory Allocation Bar */}
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
-          <span className="text-xs font-semibold text-ink">
+          <span className="text-xs font-semibold text-ink inline-flex items-center gap-1">
             Memory Footprint ({quant.label} · {formatContext(contextLength)} ctx)
+            <Hint termKey="quants" />
+            <Hint termKey="kv-cache" />
           </span>
           <span className="text-xs font-mono font-medium text-ink tabular-nums">
             {mem.totalVramGb} GB VRAM{mem.engramRamGb > 0 ? ` + ${mem.engramRamGb} GB DDR` : ''}
@@ -204,7 +231,8 @@ function ModelDiffColumn({
       </div>
 
       {/* Subsystem Definition Grid */}
-      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 pt-2 border-t border-border-hairline text-xs">
+      <MoreDetail id={`compare-${model.id}-subsystems`} label="More detail: offload, KV, drafter & quant">
+      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-xs">
         <div>
           <dt className="text-ink-muted">Offload / Memory</dt>
           <dd className="text-ink font-medium mt-0.5">{model.extras.memory}</dd>
@@ -231,8 +259,15 @@ function ModelDiffColumn({
           </div>
         </div>
       </dl>
+      </MoreDetail>
     </article>
   );
+}
+
+function ClassTableBody({ wcId, children }: { wcId: string; children: React.ReactNode }) {
+  const open = useSectionOpen(`compare-class-${wcId}`);
+  if (!open) return null;
+  return <>{children}</>;
 }
 
 export const CompareView: React.FC<CompareViewProps> = ({
@@ -261,6 +296,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
   const [newPresetLabel, setNewPresetLabel] = useState<string>('');
   const [newPresetTag, setNewPresetTag] = useState<string>('');
   const [presetError, setPresetError] = useState<string | null>(null);
+  const divergencesOpen = useSectionOpen('compare-divergences');
 
   const modelA = useMemo(
     () => curatedModels.find((m) => m.id === modelAId) ?? curatedModels[0] ?? null,
@@ -412,8 +448,9 @@ export const CompareView: React.FC<CompareViewProps> = ({
           </div>
 
           <div className="flex items-center gap-2 text-xs">
-            <label htmlFor="compare-quant-select" className="text-ink-muted whitespace-nowrap">
+            <label htmlFor="compare-quant-select" className="text-ink-muted whitespace-nowrap inline-flex items-center gap-1">
               Quant basis:
+              <Hint termKey="quants" />
             </label>
             <select
               id="compare-quant-select"
@@ -434,7 +471,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
         <div className="pt-3 border-t border-border-hairline space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-ink-muted mr-1">Matched peer presets:</span>
+              <span className="text-xs text-ink-muted mr-1 inline-flex items-center gap-1">Matched peer presets: <Hint termKey="moe" /></span>
               {presets.length === 0 ? (
                 <span className="text-xs text-ink-muted italic">
                   No saved presets yet — save the current pair below or restore defaults.
@@ -574,6 +611,10 @@ export const CompareView: React.FC<CompareViewProps> = ({
             </form>
           )}
         </div>
+        <WhyCompared>
+          Presets pair models from the same weight class so you compare architecture choices at similar memory budgets
+          rather than mismatched model sizes. Saving your own pair lets you revisit any head-to-head at any time.
+        </WhyCompared>
       </div>
 
       {viewMode === 'diff' ? (
@@ -637,14 +678,23 @@ export const CompareView: React.FC<CompareViewProps> = ({
           <div className="bg-surface border border-border-hairline rounded-xl p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-border-hairline mb-4">
               <h2 className="font-serif text-lg font-medium text-ink">Key Divergences &amp; Peer Parity</h2>
+              <div className="flex items-center gap-2">
               <span className="text-xs text-ink-muted">
                 {sameWeightClass ? 'Matched weight class' : 'Cross-class comparison'} · Architectural overlap{' '}
                 <span className="font-mono font-semibold text-ink tabular-nums">{similarityPct}%</span>
               </span>
+              <CollapseButton id="compare-divergences" label="key divergences" />
+              </div>
             </div>
+            <WhyCompared className="mb-4">
+              {sameWeightClass
+                ? `${modelA.shortName} and ${modelB.shortName} share a weight class, so differences come from architecture and memory strategy rather than raw size.`
+                : `${modelA.shortName} and ${modelB.shortName} are in different weight classes — treat this as a scale/strategy contrast, not an apples-to-apples peer comparison.`}
+            </WhyCompared>
+            {divergencesOpen && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 text-xs">
               <div>
-                <div className="text-ink-muted">Active compute delta</div>
+                <div className="text-ink-muted inline-flex items-center gap-1">Active compute delta <Hint termKey="active-params" /></div>
                 <div className="font-mono text-base font-semibold text-ink tabular-nums mt-1">
                   {activeDelta === 0
                     ? 'Equal'
@@ -655,7 +705,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 </div>
               </div>
               <div>
-                <div className="text-ink-muted">VRAM delta ({quant.label})</div>
+                <div className="text-ink-muted inline-flex items-center gap-1">VRAM delta ({quant.label}) <Hint termKey="quants" /></div>
                 <div className="font-mono text-base font-semibold text-ink tabular-nums mt-1">
                   {vramDelta === 0 ? 'Equal' : `${vramDelta > 0 ? '+' : ''}${vramDelta} GB`}
                 </div>
@@ -664,7 +714,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 </div>
               </div>
               <div>
-                <div className="text-ink-muted">Engram / N-gram offload</div>
+                <div className="text-ink-muted inline-flex items-center gap-1">Engram / N-gram offload <Hint termKey="engram" /></div>
                 <div className="font-mono text-base font-semibold text-ink tabular-nums mt-1">
                   {modelA.engramB}B vs {modelB.engramB}B
                 </div>
@@ -677,13 +727,14 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 </div>
               </div>
               <div>
-                <div className="text-ink-muted">Est. decode speed</div>
+                <div className="text-ink-muted inline-flex items-center gap-1">Est. decode speed <Hint termKey="tok-s" /></div>
                 <div className="font-mono text-base font-semibold text-ink tabular-nums mt-1">
                   {memA.estTokensPerSec ?? '—'} vs {memB.estTokensPerSec ?? '—'}
                 </div>
                 <div className="text-ink-secondary mt-0.5">tok/s proxy on {hw.shortLabel}</div>
               </div>
             </div>
+            )}
           </div>
 
           {/* Side-by-Side Architecture Columns */}
@@ -725,17 +776,25 @@ export const CompareView: React.FC<CompareViewProps> = ({
                     <div className="text-xs font-mono text-ink-muted">{wc.range}</div>
                     <h2 className="font-serif text-xl font-medium text-ink mt-0.5">{wc.label}</h2>
                     <p className="text-sm text-ink-secondary mt-1 max-w-2xl">{wc.description}</p>
+                    <WhyCompared className="mt-2 max-w-2xl">
+                      Models grouped here sit in the same total-parameter class, so comparing them shows how different
+                      teams trade off active compute, memory offload, and attention design at a similar footprint.
+                    </WhyCompared>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => applyPreset(wc.featuredPair)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-canvas border border-border-hairline text-xs font-medium text-ink hover:border-border-strong transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                  >
-                    Open featured diff
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => applyPreset(wc.featuredPair)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-canvas border border-border-hairline text-xs font-medium text-ink hover:border-border-strong transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      Open featured diff
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <CollapseButton id={`compare-class-${wc.id}`} label={`${wc.label} table`} />
+                  </div>
                 </div>
 
+                <ClassTableBody wcId={wc.id}>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse min-w-[780px]">
                     <thead>
@@ -810,6 +869,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                     </tbody>
                   </table>
                 </div>
+                </ClassTableBody>
               </section>
             );
           })}

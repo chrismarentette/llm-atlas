@@ -206,6 +206,7 @@ export interface QwenStage {
   models: string;
   badge: string;
   delta: string;
+  plain?: string;
   bullets: string[];
   accent: string;
   targetModelId: string;

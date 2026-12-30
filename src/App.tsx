@@ -7,6 +7,11 @@ import { LiveTopLists } from './components/LiveTopLists';
 import { LineagesView } from './components/LineagesView';
 import { SimilarityMatrix } from './components/SimilarityMatrix';
 import { SparsityMap } from './components/SparsityMap';
+import {
+  ExpertToggle,
+  ProgressiveProvider,
+  StartHere,
+} from './components/ProgressiveDisclosure';
 import { DIFF_PRESETS, FAMILIES, MODELS, WEIGHT_CLASSES } from './data/moeAtlas';
 import veracityMeta from '../data/veracity.json';
 import { IS_STATIC_BUILD } from './utils/runtime';
@@ -741,6 +746,7 @@ export default function App() {
   const currentIntro = chapterHeading[activeTab];
 
   return (
+    <ProgressiveProvider>
     <div className="min-h-screen flex flex-col bg-canvas text-ink atlas-grid-subtle">
       {/* Strict 3-Zone Editorial Top Bar */}
       <header className="sticky top-0 z-40 bg-canvas/95 backdrop-blur-sm border-b border-border-hairline">
@@ -796,16 +802,19 @@ export default function App() {
 
         {/* Snapshot + veracity provenance strip */}
         <div className="border-t border-border-hairline bg-surface/70">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 text-[11px] text-ink-muted flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span>
-              Catalog data: {IS_STATIC_BUILD ? 'weekly static snapshot' : 'local live sync'}
-              {liveData?.fetchedAt ? ` (${formatUtcStamp(liveData.fetchedAt)})` : ' (curated baseline)'}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              Last veracity checked:{' '}
-              <span className="font-mono tabular-nums text-ink-secondary">{formatUtcStamp(veracityMeta.lastCheckedAt)}</span>
-            </span>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 text-[11px] text-ink-muted flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span>
+                Catalog data: {IS_STATIC_BUILD ? 'weekly static snapshot' : 'local live sync'}
+                {liveData?.fetchedAt ? ` (${formatUtcStamp(liveData.fetchedAt)})` : ' (curated baseline)'}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                Last veracity checked:{' '}
+                <span className="font-mono tabular-nums text-ink-secondary">{formatUtcStamp(veracityMeta.lastCheckedAt)}</span>
+              </span>
+            </div>
+            <ExpertToggle />
           </div>
         </div>
 
@@ -890,6 +899,9 @@ export default function App() {
             </div>
           )}
         </div>
+
+        {/* Light start-here learning path (Overview only) */}
+        {activeTab === 'map' && <StartHere onNavigate={(tab) => setActiveTab(tab)} />}
 
         {/* Active View */}
         {activeTab === 'map' && (
@@ -1045,5 +1057,6 @@ export default function App() {
         </div>
       </footer>
     </div>
+    </ProgressiveProvider>
   );
 }

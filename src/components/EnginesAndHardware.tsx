@@ -32,6 +32,14 @@ import {
   getQuantPreset,
   safeExternalHref,
 } from '../utils/quantMath';
+import {
+  CollapseButton,
+  GlossaryTrigger,
+  Hint,
+  MoreDetail,
+  WhyCompared,
+  useSectionOpen,
+} from './ProgressiveDisclosure';
 
 interface EnginesAndHardwareProps {
   curatedModels: CuratedModel[];
@@ -439,6 +447,10 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
     ]
   );
 
+  const hardwareTableOpen = useSectionOpen('engines-hw-table');
+  const quantGuideOpen = useSectionOpen('engines-quant-guide');
+  const engineDirOpen = useSectionOpen('engines-engine-dir');
+
   return (
     <div className="space-y-6">
       {/* Personal Saved Hardware Presets */}
@@ -761,6 +773,10 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
             <h2 className="font-serif text-xl sm:text-2xl font-medium text-ink tracking-tight">
               Token-Rate &amp; Local Use-Case Calculator
             </h2>
+            <p className="text-xs text-ink-secondary mt-2 leading-relaxed">
+              Pick a model, your hardware, and a quant to see whether it fits and roughly how fast it will generate.
+              The number is a bandwidth-bound proxy — good for comparing options, not a benchmark.
+            </p>
           </div>
           {hasCustomCalibration && (
             <button
@@ -840,7 +856,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
           </div>
           <div>
             <label htmlFor="calc-quant" className="block text-[11px] text-ink-muted mb-1">
-              Weight Quant
+              <GlossaryTrigger termKey="quants">Weight Quant</GlossaryTrigger>
             </label>
             <select
               id="calc-quant"
@@ -857,7 +873,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
           </div>
           <div>
             <label htmlFor="calc-kv-quant" className="block text-[11px] text-ink-muted mb-1">
-              KV Cache Precision
+              <GlossaryTrigger termKey="kv-cache">KV Cache Precision</GlossaryTrigger>
             </label>
             <select
               id="calc-kv-quant"
@@ -874,7 +890,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
           </div>
           <div>
             <label htmlFor="calc-ctx" className="block text-[11px] text-ink-muted mb-1">
-              Context Window
+              <GlossaryTrigger termKey="context-window">Context Window</GlossaryTrigger>
             </label>
             <select
               id="calc-ctx"
@@ -896,8 +912,9 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
           <div className="lg:col-span-5 bg-canvas border border-border-hairline rounded-xl p-5 flex flex-col justify-between gap-4">
             <div className="space-y-3">
               <div>
-                <div className="text-xs text-ink-muted">
+                <div className="text-xs text-ink-muted inline-flex items-center gap-1">
                   Estimated Single-Stream Decode · {estimate.formula.offloadMode}
+                  <Hint termKey="tok-s" />
                 </div>
                 <div className="flex items-baseline gap-2 mt-1">
                   <span className="font-mono text-4xl font-semibold text-ink tabular-nums">
@@ -915,7 +932,9 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-ink-muted">TTFT (4K)</div>
+                  <div className="text-[10px] text-ink-muted inline-flex items-center gap-1">
+                    TTFT (4K) <Hint termKey="latency" />
+                  </div>
                   <div className="font-mono font-semibold text-ink tabular-nums mt-0.5">
                     {estimate.estTtft4kSec !== null ? `~${estimate.estTtft4kSec}s` : '—'}
                   </div>
@@ -955,7 +974,8 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
           </div>
 
           <div className="lg:col-span-7 bg-canvas border border-border-hairline rounded-xl p-5 space-y-4">
-            <div className="text-xs font-semibold text-ink">
+            <MoreDetail id="engines-calculator-formula" label="More detail: how the speed formula & calibration work">
+            <div className="text-xs font-semibold text-ink mb-2">
               Formula Breakdown (Bandwidth-Bound Decode Model)
             </div>
             <div className="font-mono text-[11px] sm:text-xs text-ink-secondary leading-relaxed bg-surface border border-border-hairline rounded-lg px-3.5 py-2.5 overflow-x-auto tabular-nums">
@@ -1018,13 +1038,14 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
                 className="accent-lapis mt-0.5"
               />
               <span>
-                Include paradigm-specific speculative decoding factor (currently{' '}
+                <GlossaryTrigger termKey="mtp">Include paradigm-specific speculative decoding factor</GlossaryTrigger> (currently{' '}
                 <strong className="font-mono text-ink tabular-nums">
                   {estimate.formula.speculativeMultiplier.toFixed(2)}×
                 </strong>{' '}
                 · {estimate.formula.drafterLabel ?? 'None'} — see Matrix &gt; Drafters &amp; MTP for coding vs batch 32+ ranges)
               </span>
             </label>
+            </MoreDetail>
           </div>
         </div>
       </section>
@@ -1039,11 +1060,19 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
             <p className="text-xs text-ink-muted mt-0.5">
               Spanning home desktop GPUs and unified-memory boxes up to datacenter serving nodes. Click any row to set as active hardware.
             </p>
+            <WhyCompared className="mt-2">
+              Every row estimates the same model at the same quant and context, so differences come from your hardware’s
+              memory capacity and bandwidth — not from model choice.
+            </WhyCompared>
           </div>
-          <span className="font-mono text-[11px] text-ink-muted tabular-nums">
-            {allHardwareProfiles.length} profiles
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+              {allHardwareProfiles.length} profiles
+            </span>
+            <CollapseButton id="engines-hw-table" label="hardware performance index" />
+          </div>
         </div>
+        {hardwareTableOpen && (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[920px]">
             <thead>
@@ -1051,7 +1080,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
                 <th className="py-2.5 px-5">Hardware</th>
                 <th className="py-2.5 px-3 text-right">Mem / DDR</th>
                 <th className="py-2.5 px-3 text-right">Peak BW</th>
-                <th className="py-2.5 px-3">Placement Mode</th>
+                <th className="py-2.5 px-3">Placement Mode <Hint termKey="engram" /></th>
                 <th className="py-2.5 px-3">Recommended Local / Serving Engines</th>
                 <th className="py-2.5 px-3 text-right">Est. tok/s</th>
                 <th className="py-2.5 px-5 text-right">Fit</th>
@@ -1104,6 +1133,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
             </tbody>
           </table>
         </div>
+        )}
       </section>
 
       {/* Quantization Quality Retention Guide */}
@@ -1117,8 +1147,12 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
               Indicative community retention ranges vs BF16 baseline (actual perplexity depends on calibration data and whether MoE routers stay high-precision).
             </p>
           </div>
-          <span className="text-[11px] text-ink-muted">Click row to switch active quant</span>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-ink-muted">Click row to switch active quant</span>
+            <CollapseButton id="engines-quant-guide" label="quantization quality guide" />
+          </div>
         </div>
+        {quantGuideOpen && (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[760px]">
             <thead>
@@ -1158,6 +1192,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
             </tbody>
           </table>
         </div>
+        )}
       </section>
 
       {/* Live GitHub Runtime Release Tracker */}
@@ -1250,16 +1285,24 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
               <p className="text-xs text-ink-muted mt-0.5">
                 Backed by the MIT-licensed repo registry <code className="font-mono text-[11px] text-ink">data/engines.json</code> (last audit {ENGINE_REGISTRY_META.lastAudited}, {ENGINE_CATALOG.length} entries). Open to community Pull Requests and Issue submissions — click any active engine to load its multiplier.
               </p>
+              <p className="text-[11px] text-ink-secondary mt-1.5">
+                In plain English: an inference engine is the software that loads the weights and turns memory bandwidth
+                into tokens. Pick one that supports your GPU backend, quant formats, and offload strategy — the
+                multiplier column is just a rough speed calibration.
+              </p>
             </div>
-            <label className="inline-flex items-center gap-2 text-xs text-ink-secondary cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={showLegacy}
-                onChange={(e) => setShowLegacy(e.target.checked)}
-                className="accent-lapis"
-              />
-              Show legacy / archived
-            </label>
+            <div className="flex items-center gap-2">
+              <label className="inline-flex items-center gap-2 text-xs text-ink-secondary cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={showLegacy}
+                  onChange={(e) => setShowLegacy(e.target.checked)}
+                  className="accent-lapis"
+                />
+                Show legacy / archived
+              </label>
+              <CollapseButton id="engines-engine-dir" label="inference engine directory" />
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1293,6 +1336,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
           </div>
         </div>
 
+        {engineDirOpen && (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[940px]">
             <thead>
@@ -1384,6 +1428,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
             </tbody>
           </table>
         </div>
+        )}
         <div className="px-5 py-3 border-t border-border-hairline bg-canvas/50 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
           <span>When deploying any engine locally, build from audited, pinned source commits rather than opaque prebuilt installers or unattended scripts.</span>
           <span className="font-mono text-[10.5px]">MIT · PRs welcome at data/engines.json</span>

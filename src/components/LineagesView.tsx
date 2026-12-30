@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { FAMILY_LINEAGES, type FamilyLineage } from '../data/lineages';
+import { GlossaryTrigger, Hint, MoreDetail } from './ProgressiveDisclosure';
 
 interface LineagesViewProps {
   onOpenCompare: (modelId: string) => void;
@@ -47,6 +48,11 @@ export const LineagesView: React.FC<LineagesViewProps> = ({ onOpenCompare }) => 
             {lineage.heading}
           </h2>
           <p className="text-sm text-ink-secondary leading-relaxed mt-2">{lineage.description}</p>
+          <p className="text-[11px] text-ink-secondary leading-relaxed mt-2 bg-canvas border border-border-hairline rounded-lg px-3 py-2">
+            <span className="font-semibold text-ink">Why follow a lineage: </span>
+            Each stage keeps most of the previous design and changes one or two big levers — usually memory, attention,
+            or drafting. Reading left to right shows which lever changed and what it bought.
+          </p>
         </div>
         <button
           type="button"
@@ -82,35 +88,46 @@ export const LineagesView: React.FC<LineagesViewProps> = ({ onOpenCompare }) => 
                 <div className="font-mono text-xs text-ink-muted mt-0.5 tabular-nums">{s.models}</div>
               </div>
 
-              <div>
-                <div className="text-[10px] text-ink-muted mb-1.5">Architectural block sketch</div>
-                <div className="flex items-center gap-1" aria-label={`Layer pattern for ${s.title}`}>
-                  {s.blocks.map((blk, i) => (
-                    <div
-                      key={`${lineage.id}-${s.stage}-blk-${i}`}
-                      className="h-7 rounded flex items-center justify-center font-mono text-[10px] font-medium text-white px-1 text-center truncate"
-                      style={{ flex: blk.flex, backgroundColor: blk.color }}
-                    >
-                      {blk.label}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
               <div className="py-1.5 px-2.5 rounded-md bg-canvas border border-border-hairline text-xs font-mono text-ink">
                 {s.delta}
               </div>
 
-              <ul className="space-y-2 pt-1">
-                {s.bullets.map((bullet) => (
-                  <li key={bullet} className="text-xs text-ink-secondary leading-relaxed flex items-start gap-2">
-                    <span className="text-ink-muted shrink-0 select-none" aria-hidden="true">
-                      –
-                    </span>
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
+              {s.plain && (
+                <p className="text-xs text-ink leading-relaxed">
+                  <span className="font-semibold">In plain English: </span>
+                  {s.plain}
+                </p>
+              )}
+
+              <MoreDetail id={`lineage-${lineage.id}-${s.stage}-detail`} label="More detail: blocks & changes">
+                <div>
+                  <div className="text-[10px] text-ink-muted mb-1.5 flex items-center gap-1">
+                    Architectural block sketch
+                    <Hint termKey="moe" />
+                  </div>
+                  <div className="flex items-center gap-1" aria-label={`Layer pattern for ${s.title}`}>
+                    {s.blocks.map((blk, i) => (
+                      <div
+                        key={`${lineage.id}-${s.stage}-blk-${i}`}
+                        className="h-7 rounded flex items-center justify-center font-mono text-[10px] font-medium text-white px-1 text-center truncate"
+                        style={{ flex: blk.flex, backgroundColor: blk.color }}
+                      >
+                        {blk.label}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <ul className="space-y-2 mt-3">
+                  {s.bullets.map((bullet) => (
+                    <li key={bullet} className="text-xs text-ink-secondary leading-relaxed flex items-start gap-2">
+                      <span className="text-ink-muted shrink-0 select-none" aria-hidden="true">
+                        –
+                      </span>
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+              </MoreDetail>
             </div>
 
             <button
@@ -131,6 +148,11 @@ export const LineagesView: React.FC<LineagesViewProps> = ({ onOpenCompare }) => 
           <h3 className="font-serif text-lg font-medium text-ink">
             Subsystem Deltas Across {lineage.tabLabel} Generations
           </h3>
+          <p className="text-xs text-ink-muted mt-0.5">
+            Rows track individual design levers across generations — scan for the row that changed when a{' '}
+            <GlossaryTrigger termKey="moe">MoE</GlossaryTrigger> or{' '}
+            <GlossaryTrigger termKey="kv-cache">KV cache</GlossaryTrigger> leap appears.
+          </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[680px]">

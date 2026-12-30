@@ -712,6 +712,7 @@ export const QWEN_STAGES: QwenStage[] = [
     models: '30B-A3B · 235B-A22B',
     badge: 'Baseline Softmax MoE',
     delta: 'Foundation architecture',
+    plain: "First generation: a conventional sparse mixture-of-experts with standard attention — a baseline to compare later efficiency tricks against.",
     bullets: [
       '100% Pure Softmax GQA Attention',
       '128 Experts (top-8 active, no shared expert)',
@@ -733,6 +734,7 @@ export const QWEN_STAGES: QwenStage[] = [
     models: '35B-A3B to 2.4T-A95B',
     badge: 'Hybrid Linear Era',
     delta: '+ 3:1 Gated DeltaNet & MTP',
+    plain: "Swaps most attention layers for a cheaper linear-attention design and adds built-in multi-token prediction to speed up generation.",
     bullets: [
       '3:1 Gated DeltaNet (linear) + Gated Attention',
       '256–512 Experts (top-8/10 + 1 shared expert)',
@@ -754,6 +756,7 @@ export const QWEN_STAGES: QwenStage[] = [
     models: '125B-A6B + 51B N-gram + 4B MTP',
     badge: 'Qwen4 Experimental Blueprint',
     delta: '+ QSA, Gated Residual, 51B N-gram, Muon',
+    plain: "Experimental step: sparse attention plus a large N-gram table that can live in host RAM, trading memory capacity for a little speed.",
     bullets: [
       'Replaces Gated Attn with Qwen Sparse Attention (QSA, MQA indexer)',
       'Adds Gated Residual stream upgrades',
@@ -775,6 +778,7 @@ export const QWEN_STAGES: QwenStage[] = [
     models: 'Qwen4-35B-A3B + 20B N-gram',
     badge: 'Production Rollout',
     delta: 'Ultra-sparse production efficiency',
+    plain: "Production version of the same ideas: only about 3B parameters run per token, with memory tables offloaded to system RAM.",
     bullets: [
       'Production rollout of 3:1 GDN + QSA Sparse Attn',
       'Gated Residual + Partial RoPE across all sizes',
