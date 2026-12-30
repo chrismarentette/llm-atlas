@@ -19,7 +19,10 @@
     "veracity:check:network": "node scripts/veracity-spotcheck.mjs --network",
     "veracity:help": "node scripts/veracity-spotcheck.mjs --help",
     "test": "node --test tests/",
-    "test:veracity": "node --test tests/veracity-spotcheck.test.mjs"
+    "test:veracity": "node --test tests/veracity-spotcheck.test.mjs",
+    "check:presets": "tsx scripts/check-presets.mjs",
+    "test:presets": "node --test scripts/check-presets.test.mjs",
+    "report:candidates": "tsx scripts/candidate-swaps.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

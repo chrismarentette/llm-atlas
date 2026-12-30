@@ -1,0 +1,90 @@
+{
+  "models": [
+    {
+      "id": "alpha-model",
+      "name": "Alpha Model",
+      "org": "AlphaOrg",
+      "weightClass": "compact",
+      "totalB": 30,
+      "activeB": 3,
+      "localFit": true,
+      "matchKeywords": ["alpha-model"]
+    },
+    {
+      "id": "beta-model",
+      "name": "Beta Model",
+      "org": "BetaOrg",
+      "weightClass": "compact",
+      "totalB": 35,
+      "activeB": 4,
+      "localFit": true,
+      "matchKeywords": ["beta-model"]
+    },
+    {
+      "id": "gamma-model",
+      "name": "Gamma Model",
+      "org": "GammaOrg",
+      "weightClass": "mid-flash",
+      "totalB": 100,
+      "activeB": 6,
+      "localFit": true,
+      "matchKeywords": ["gamma-model"]
+    },
+    {
+      "id": "delta-model",
+      "name": "Delta Model",
+      "org": "DeltaOrg",
+      "weightClass": "mid-flash",
+      "totalB": 120,
+      "activeB": 7,
+      "localFit": true,
+      "matchKeywords": ["delta-model"]
+    }
+  ],
+  "weightClasses": [
+    {
+      "id": "compact",
+      "archetype": "compact",
+      "label": "Compact & Local",
+      "range": "26B – 55B total",
+      "description": "Fixture compact archetype.",
+      "featuredPair": ["alpha-model", "beta-model"],
+      "reviewedAt": "2026-12-30",
+      "reviewCadenceDays": 90,
+      "pairingIntent": "same-role-weight-class"
+    },
+    {
+      "id": "mid-flash",
+      "archetype": "mid-flash",
+      "label": "Mid-Weight Flash",
+      "range": "95B – 180B total",
+      "description": "Fixture mid-flash archetype.",
+      "featuredPair": ["gamma-model", "delta-model"],
+      "reviewedAt": "2026-12-30",
+      "reviewCadenceDays": 90,
+      "pairingIntent": "same-role-weight-class"
+    }
+  ],
+  "diffPresets": [
+    {
+      "id": "default-compact",
+      "label": "Alpha Model vs Beta Model",
+      "classTag": "Compact",
+      "pair": ["alpha-model", "beta-model"],
+      "archetype": "compact",
+      "reviewedAt": "2026-12-30",
+      "reviewCadenceDays": 90,
+      "pairingIntent": "same-role-weight-class"
+    },
+    {
+      "id": "default-mid",
+      "label": "Gamma Model vs Delta Model",
+      "classTag": "Mid-Weight Flash",
+      "pair": ["gamma-model", "delta-model"],
+      "archetype": "mid-flash",
+      "reviewedAt": "2026-12-30",
+      "reviewCadenceDays": 90,
+      "pairingIntent": "same-role-weight-class"
+    }
+  ]
+}

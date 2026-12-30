@@ -615,6 +615,9 @@ export default function App() {
     const cleanLabel = label.trim();
     if (!cleanLabel) return;
     const id = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const first = curatedModels.find((m) => m.id === pair[0]);
+    const second = curatedModels.find((m) => m.id === pair[1]);
+    const sameRoleWeightClass = Boolean(first && second && first.weightClass === second.weightClass);
     setPresets((prev) => [
       ...prev,
       {
@@ -622,9 +625,17 @@ export default function App() {
         label: cleanLabel,
         classTag: classTag?.trim() || undefined,
         pair,
+        ...(sameRoleWeightClass && first
+          ? {
+              archetype: first.weightClass,
+              reviewedAt: new Date().toISOString().slice(0, 10),
+              reviewCadenceDays: 90,
+              pairingIntent: 'same-role-weight-class' as const,
+            }
+          : {}),
       },
     ]);
-  }, []);
+  }, [curatedModels]);
 
   const handleDeletePreset = useCallback((presetId: string) => {
     setPresets((prev) => prev.filter((p) => p.id !== presetId));

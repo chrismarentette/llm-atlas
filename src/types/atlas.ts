@@ -183,7 +183,25 @@ export interface CuratedModel {
   isUserAdded?: boolean;
 }
 
-export interface WeightClassMeta {
+/** Editorial pairing intent: both entries should be peer models in the same role and weight class. */
+export type PresetPairingIntent = 'same-role-weight-class';
+
+/**
+ * Evergreen preset metadata. Curated defaults carry all fields; user-saved
+ * browser presets may omit them (treated as custom, not editorial).
+ */
+export interface PresetFreshnessMeta {
+  /** Weight-class archetype slug this pairing represents (must match WeightClassId). */
+  archetype: WeightClassId;
+  /** ISO date (YYYY-MM-DD) when the pairing/featured pair was last editorially reviewed. */
+  reviewedAt: string;
+  /** Expected review cadence in days; UI warns once elapsed days exceed this. */
+  reviewCadenceDays: number;
+  /** Documents that both models are paired as same-role peers within one weight class. */
+  pairingIntent: PresetPairingIntent;
+}
+
+export interface WeightClassMeta extends PresetFreshnessMeta {
   id: WeightClassId;
   label: string;
   range: string;
@@ -198,6 +216,11 @@ export interface DiffPreset {
   label: string;
   classTag?: string;
   pair: [string, string];
+  /** Optional on user-saved presets; present on curated defaults. */
+  archetype?: WeightClassId;
+  reviewedAt?: string;
+  reviewCadenceDays?: number;
+  pairingIntent?: PresetPairingIntent;
 }
 
 export interface QwenStage {

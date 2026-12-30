@@ -1,0 +1,30 @@
+{
+  "models": [
+    { "id": "alpha-model", "name": "Alpha Model", "weightClass": "compact", "totalB": 30, "activeB": 3, "matchKeywords": [] },
+    { "id": "beta-model", "name": "Beta Model", "weightClass": "compact", "totalB": 35, "activeB": 4, "matchKeywords": [] }
+  ],
+  "weightClasses": [
+    {
+      "id": "compact",
+      "archetype": "compact",
+      "label": "Compact & Local",
+      "range": "26B – 55B total",
+      "description": "Fixture compact archetype.",
+      "featuredPair": ["alpha-model", "beta-model"],
+      "reviewedAt": "2025-01-01",
+      "reviewCadenceDays": 90,
+      "pairingIntent": "same-role-weight-class"
+    }
+  ],
+  "diffPresets": [
+    {
+      "id": "default-compact",
+      "label": "Alpha Model vs Beta Model",
+      "pair": ["alpha-model", "beta-model"],
+      "archetype": "compact",
+      "reviewedAt": "2025-01-01",
+      "reviewCadenceDays": 90,
+      "pairingIntent": "same-role-weight-class"
+    }
+  ]
+}

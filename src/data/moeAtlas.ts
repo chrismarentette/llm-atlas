@@ -50,44 +50,65 @@ export const FAMILIES: Record<FamilyKey, FamilyStyle> = {
   },
 };
 
+// Evergreen editorial presets: reviewed pairs target same-role peers within one weight class.
+// Update reviewedAt after re-checking the pairing against current releases; keep cadence at 90 days by default.
+const PRESET_REVIEWED_AT = '2026-12-30';
+const PRESET_REVIEW_CADENCE_DAYS = 90;
+
 export const WEIGHT_CLASSES: WeightClassMeta[] = [
   {
     id: 'compact',
+    archetype: 'compact',
     label: 'Compact & Local',
     range: '26B – 55B total · 3B – 5.4B active',
     description:
       'Designed to run natively on unified-memory desktops or a single workstation GPU via looped depth or DDR-offloaded N-gram tables.',
     featuredPair: ['inkling-2-mini', 'qwen4-35b'],
+    reviewedAt: PRESET_REVIEWED_AT,
+    reviewCadenceDays: PRESET_REVIEW_CADENCE_DAYS,
+    pairingIntent: 'same-role-weight-class',
     tint: 'rgba(190, 24, 93, 0.045)',
     border: 'rgba(190, 24, 93, 0.18)',
   },
   {
     id: 'mid-flash',
+    archetype: 'mid-flash',
     label: 'Mid-Weight Flash',
     range: '95B – 180B total · 6B – 6.7B active',
     description:
       'Single-H200 or heavy-offload local sweet spot pairing sub-quadratic linear recurrence with sparse attention and ~6–7B active compute per token.',
     featuredPair: ['qwen38-flash-next', 'mistral-5-nano'],
+    reviewedAt: PRESET_REVIEWED_AT,
+    reviewCadenceDays: PRESET_REVIEW_CADENCE_DAYS,
+    pairingIntent: 'same-role-weight-class',
     tint: 'rgba(14, 116, 144, 0.045)',
     border: 'rgba(14, 116, 144, 0.18)',
   },
   {
     id: 'heavy-engram',
+    archetype: 'heavy-engram',
     label: 'Heavy Engram Flash',
     range: '220B – 552B total · 12B – 16B active',
     description:
       'Local-capable on unified memory (128–512 GB) or a single GPU + DDR RAM offload at Q4/IQ3/IQ2, thanks to 12B–16B active compute and 62B–63.5B host-RAM Engram tables.',
     featuredPair: ['deepseek-v41-flash', 'hy4-flash'],
+    reviewedAt: PRESET_REVIEWED_AT,
+    reviewCadenceDays: PRESET_REVIEW_CADENCE_DAYS,
+    pairingIntent: 'same-role-weight-class',
     tint: 'rgba(4, 120, 87, 0.045)',
     border: 'rgba(4, 120, 87, 0.18)',
   },
   {
     id: 'frontier',
+    archetype: 'frontier',
     label: 'Frontier & Looped Flagships',
     range: '235B – 2.8T total · 22B – 95B active',
     description:
       'Sparse models up to ~750B run locally on high-RAM single-GPU offload or M3 Ultra 512 at IQ2–Q4; multi-trillion flagships (2.4T–2.8T) remain datacenter/multi-node territory.',
     featuredPair: ['kimi-k3', 'nemotron-3-ultra'],
+    reviewedAt: PRESET_REVIEWED_AT,
+    reviewCadenceDays: PRESET_REVIEW_CADENCE_DAYS,
+    pairingIntent: 'same-role-weight-class',
     tint: 'rgba(180, 83, 9, 0.045)',
     border: 'rgba(180, 83, 9, 0.18)',
   },
@@ -99,24 +120,40 @@ export const DIFF_PRESETS: DiffPreset[] = [
     label: 'DeepSeek-V4.1-Flash vs Hy4 / Hy4.1 Flash',
     classTag: 'Heavy Engram Flash',
     pair: ['deepseek-v41-flash', 'hy4-flash'],
+    archetype: 'heavy-engram',
+    reviewedAt: PRESET_REVIEWED_AT,
+    reviewCadenceDays: PRESET_REVIEW_CADENCE_DAYS,
+    pairingIntent: 'same-role-weight-class',
   },
   {
     id: 'default-mid-flash',
     label: 'Qwen3.8-Flash-Next vs Mistral 5 Nano',
     classTag: 'Mid-Weight Flash',
     pair: ['qwen38-flash-next', 'mistral-5-nano'],
+    archetype: 'mid-flash',
+    reviewedAt: PRESET_REVIEWED_AT,
+    reviewCadenceDays: PRESET_REVIEW_CADENCE_DAYS,
+    pairingIntent: 'same-role-weight-class',
   },
   {
     id: 'default-compact-moe',
     label: 'Qwen4-35B-A3B vs Inkling 2 Mini',
     classTag: 'Compact MoE: Active vs Looped',
     pair: ['qwen4-35b', 'inkling-2-mini'],
+    archetype: 'compact',
+    reviewedAt: PRESET_REVIEWED_AT,
+    reviewCadenceDays: PRESET_REVIEW_CADENCE_DAYS,
+    pairingIntent: 'same-role-weight-class',
   },
   {
     id: 'default-frontier-latent',
     label: 'Kimi K3 vs Nemotron 3 Ultra',
     classTag: 'Frontier LatentMoE',
     pair: ['kimi-k3', 'nemotron-3-ultra'],
+    archetype: 'frontier',
+    reviewedAt: PRESET_REVIEWED_AT,
+    reviewCadenceDays: PRESET_REVIEW_CADENCE_DAYS,
+    pairingIntent: 'same-role-weight-class',
   },
 ];
 

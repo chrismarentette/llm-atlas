@@ -14,6 +14,7 @@ import {
   getHardwareTarget,
   getQuantPreset,
 } from '../utils/quantMath';
+import { formatReviewedDate, getReviewFreshness } from '../utils/presetFreshness';
 
 interface CompareViewProps {
   curatedModels: CuratedModel[];
@@ -328,6 +329,18 @@ export const CompareView: React.FC<CompareViewProps> = ({
     });
   }, [presets]);
 
+  const stalePresets = useMemo(
+    () => presets.filter((p) => getReviewFreshness(p).isStale),
+    [presets]
+  );
+  const latestPresetReview = useMemo(() => {
+    const dates = presets
+      .map((p) => formatReviewedDate(p.reviewedAt))
+      .filter((d): d is string => Boolean(d))
+      .sort();
+    return dates.length > 0 ? dates[dates.length - 1] : null;
+  }, [presets]);
+
   if (!modelA || !modelB || !memA || !memB) {
     return (
       <div className="bg-surface border border-border-hairline rounded-xl p-10 text-center space-y-3">
@@ -445,22 +458,41 @@ export const CompareView: React.FC<CompareViewProps> = ({
                     viewMode === 'diff' &&
                     ((modelAId === preset.pair[0] && modelBId === preset.pair[1]) ||
                       (modelAId === preset.pair[1] && modelBId === preset.pair[0]));
+                  const freshness = getReviewFreshness(preset);
+                  const reviewedLabel = formatReviewedDate(preset.reviewedAt);
+                  const presetTitleParts = [
+                    preset.classTag ? `${preset.label} (${preset.classTag})` : preset.label,
+                    reviewedLabel ? `Reviewed ${reviewedLabel} · ${freshness.cadenceDays}d cadence` : null,
+                    freshness.isStale
+                      ? `Stale: ${freshness.daysSinceReview}d since review (${freshness.staleByDays}d overdue)`
+                      : null,
+                  ].filter(Boolean);
                   return (
                     <div
                       key={preset.id}
                       className={`inline-flex items-center rounded-lg border transition-colors ${
                         isCurrent
                           ? 'bg-lapis text-white border-lapis'
+                          : freshness.isStale
+                          ? 'bg-amber-50 text-ink border-amber-300 hover:border-amber-400'
                           : 'bg-canvas text-ink border-border-hairline hover:border-border-strong'
                       }`}
                     >
                       <button
                         type="button"
                         onClick={() => applyPreset(preset.pair)}
-                        title={preset.classTag ? `${preset.label} (${preset.classTag})` : preset.label}
-                        className="pl-3 pr-1.5 py-1.5 text-xs whitespace-nowrap cursor-pointer"
+                        title={presetTitleParts.join(' · ')}
+                        className="pl-3 pr-1.5 py-1.5 text-xs whitespace-nowrap cursor-pointer inline-flex items-center gap-1"
                       >
                         {preset.label}
+                        {freshness.isStale && (
+                          <span
+                            aria-label={`Stale preset: ${freshness.daysSinceReview} days since review`}
+                            className={`text-[10px] font-medium ${isCurrent ? 'text-amber-200' : 'text-amber-800'}`}
+                          >
+                            stale
+                          </span>
+                        )}
                       </button>
                       <button
                         type="button"
@@ -482,6 +514,11 @@ export const CompareView: React.FC<CompareViewProps> = ({
             </div>
 
             <div className="flex items-center gap-3 shrink-0">
+              {latestPresetReview && (
+                <span className="text-[11px] text-ink-muted whitespace-nowrap">
+                  Reviewed {latestPresetReview}
+                </span>
+              )}
               {presetsModified && (
                 <button
                   type="button"
@@ -505,6 +542,14 @@ export const CompareView: React.FC<CompareViewProps> = ({
               </button>
             </div>
           </div>
+
+          {stalePresets.length > 0 && (
+            <p className="text-[11px] text-amber-800" role="status">
+              {stalePresets.length} preset{stalePresets.length === 1 ? '' : 's'} past the 90-day review cadence
+              (oldest {Math.max(...stalePresets.map((p) => getReviewFreshness(p).daysSinceReview ?? 0))} days). Refresh pairings and update
+              reviewedAt; run <code className="font-mono">npm run check:presets</code> to validate.
+            </p>
+          )}
 
           {isAddingPreset && (
             <form
@@ -718,6 +763,8 @@ export const CompareView: React.FC<CompareViewProps> = ({
           {WEIGHT_CLASSES.map((wc) => {
             const members = curatedModels.filter((m) => m.weightClass === wc.id);
             if (members.length === 0) return null;
+            const wcFreshness = getReviewFreshness(wc);
+            const wcReviewedLabel = formatReviewedDate(wc.reviewedAt);
             return (
               <section key={wc.id} className="bg-surface border border-border-hairline rounded-xl overflow-hidden">
                 <div className="p-5 border-b border-border-hairline flex flex-wrap items-start justify-between gap-4">
@@ -725,6 +772,21 @@ export const CompareView: React.FC<CompareViewProps> = ({
                     <div className="text-xs font-mono text-ink-muted">{wc.range}</div>
                     <h2 className="font-serif text-xl font-medium text-ink mt-0.5">{wc.label}</h2>
                     <p className="text-sm text-ink-secondary mt-1 max-w-2xl">{wc.description}</p>
+                    {wcReviewedLabel && (
+                      <p
+                        className={`text-[11px] mt-1.5 ${
+                          wcFreshness.isStale ? 'text-amber-800 font-medium' : 'text-ink-muted'
+                        }`}
+                      >
+                        Featured pair reviewed {wcReviewedLabel} · {wcFreshness.cadenceDays}d cadence ·{' '}
+                        {wc.pairingIntent === 'same-role-weight-class'
+                          ? 'same-role weight-class pairing'
+                          : wc.pairingIntent}
+                        {wcFreshness.isStale
+                          ? ` · stale by ${wcFreshness.staleByDays}d (${wcFreshness.daysSinceReview}d since review)`
+                          : ''}
+                      </p>
+                    )}
                   </div>
                   <button
                     type="button"

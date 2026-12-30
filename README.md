@@ -52,6 +52,12 @@
 
 ---
 
+### Evergreen Preset Pairings
+
+Curated diff presets and weight-class featured pairs carry `archetype`, `reviewedAt`, `reviewCadenceDays`, and a `same-role-weight-class` pairing intent. The Compare view shows the reviewed date and warns when a preset is past its ~90-day cadence. Validate with `npm run check:presets` / `npm run test:presets`; generate an advisory per-archetype swap shortlist from the weekly snapshot with `npm run report:candidates` (never auto-applies). See [`docs/PRESETS.md`](./docs/PRESETS.md).
+
+---
+
 ## Add an Inference Engine
 
 The engine list lives in [`data/engines.json`](./data/engines.json).
@@ -101,6 +107,9 @@ The GitHub Pages site is a **static snapshot** that refreshes automatically **we
 | `npm run build:singlefile` | Self-contained offline HTML (`dist-single/inference-and-model-atlas.html`) |
 | `npm run validate:engines` | Validates `data/engines.json` schema, IDs, enums, duplicate ids/repos, and `https://` URLs; add `--check-urls=5` for an opt-in reachability sample |
 | `npm run test:submission` | Local dry-run tests for the issue-form parser/fixtures (`node --test`) |
+| `npm run check:presets` | Validates evergreen preset/featured-pair IDs, review metadata, and same-role weight-class pairing (`--strict-stale` fails on >90d reviews) |
+| `npm run report:candidates` | Advisory weekly candidate-swap report per archetype from `public/live-catalog.json` + curated models (no auto-apply) |
+| `npm run test:presets` | Fixture tests for preset validation rules and candidate report |
 | `npm run lint` | TypeScript check (`tsc --noEmit`) |
 
 **No GitHub token required:** The local server caches OpenRouter/Hugging Face (10 min) and GitHub endpoints (30 min), deduplicates concurrent requests, enforces refresh cooldowns (60 s / 5 min), and pauses automatically on `403`/`429` or `X-RateLimit-Remaining: 0`. If you ever self-host at high traffic, copy `.env.example` to `.env` and set an optional read-only public-access `GITHUB_TOKEN` (server-side only).
