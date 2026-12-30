@@ -21,8 +21,6 @@ Curated entries also record optional `license`, `provider`, `hosting`, `modality
 
 Closed/cloud reference entries (Claude, GPT, Gemini, Grok families) are intentionally conservative: undisclosed parameter counts stay `unknown` (displayed as "Undisclosed"), context and pricing are marked `estimate` or `disclosed` based on public vendor announcements, and the note explains what must be re-verified. Do not replace an `unknown`/`estimate` marker with invented specs — update the vendor source and provenance together.
 
-## Local veracity spot-check process (run before data edits/releases and periodically)
-
 ## Rotating spot-check (default: offline-safe, read-only)
 
 ```bash
