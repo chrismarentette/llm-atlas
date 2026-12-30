@@ -8,6 +8,7 @@ import { LineagesView } from './components/LineagesView';
 import { SimilarityMatrix } from './components/SimilarityMatrix';
 import { SparsityMap } from './components/SparsityMap';
 import { DIFF_PRESETS, FAMILIES, MODELS, WEIGHT_CLASSES } from './data/moeAtlas';
+import { IS_STATIC_BUILD } from './utils/runtime';
 import type {
   AtlasTab,
   CuratedModel,
@@ -626,6 +627,11 @@ export default function App() {
   }, [curatedModels]);
 
   const syncLiveData = useCallback(async (forceRefresh = false) => {
+    if (IS_STATIC_BUILD) {
+      setIsSyncing(false);
+      setSyncError(null);
+      return;
+    }
     setIsSyncing(true);
     setSyncError(null);
     try {
@@ -650,9 +656,11 @@ export default function App() {
     }
   }, []);
 
-  // Load live public catalog once in the background on mount
+  // Load live public catalog once in the background on mount (skipped in static/offline editions)
   useEffect(() => {
-    void syncLiveData(false);
+    if (!IS_STATIC_BUILD) {
+      void syncLiveData(false);
+    }
   }, [syncLiveData]);
 
   const handleCompareModelWithPeer = (modelId: string) => {
@@ -750,14 +758,16 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
-                void syncLiveData(true);
+                if (!IS_STATIC_BUILD) {
+                  void syncLiveData(true);
+                }
                 setActiveTab('top');
               }}
               disabled={isSyncing}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ink text-white text-xs font-medium hover:bg-stone-800 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
-              {isSyncing ? 'Syncing…' : 'Sync Live Data'}
+              {IS_STATIC_BUILD ? 'Static Edition' : isSyncing ? 'Syncing…' : 'Sync Live Data'}
             </button>
           </div>
         </div>
@@ -989,8 +999,12 @@ export default function App() {
       {/* Quiet Editorial Footer */}
       <footer className="border-t border-border-hairline bg-canvas mt-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-ink-muted">
-          <span>Inference and Model Atlas · Technical Research Reference</span>
-          <span>Live sources: OpenRouter, Hugging Face &amp; GitHub Releases APIs</span>
+          <span>Inference and Model Atlas · MIT Open-Source Research Reference</span>
+          <span>
+            {IS_STATIC_BUILD
+              ? 'Static / offline edition · Run locally with Node.js for live API syncs'
+              : 'Live sources: OpenRouter, Hugging Face & GitHub Releases APIs'}
+          </span>
         </div>
       </footer>
     </div>

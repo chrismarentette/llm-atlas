@@ -3,12 +3,21 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {viteSingleFile} from 'vite-plugin-singlefile';
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
+  const isSingleFile = mode === 'singlefile';
+  const isStatic = mode === 'static' || isSingleFile;
+
   return {
+    base: isStatic ? './' : '/',
+    define: {
+      'import.meta.env.VITE_STATIC_BUILD': JSON.stringify(isStatic ? 'true' : 'false'),
+    },
     plugins: [
       react(),
       tailwindcss(),
+      ...(isSingleFile ? [viteSingleFile()] : []),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -16,7 +25,7 @@ export default defineConfig(() => {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
         closeBundle(error?: Error): void {
-          if (error) {
+          if (error || isSingleFile) {
             return;
           }
           const distDir = path.resolve(__dirname, 'dist');
@@ -28,6 +37,10 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      outDir: isSingleFile ? 'dist-single' : 'dist',
+      emptyOutDir: true,
+    },
     // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
     // with HMR disabled cannot split React across mismatched .vite/deps hashes.
     optimizeDeps: {

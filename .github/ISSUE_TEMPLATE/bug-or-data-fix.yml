@@ -1,0 +1,45 @@
+name: Bug or Data Correction
+description: Report a wrong model spec, hardware bandwidth number, typo, or UI bug.
+title: "[Fix] "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for catching something! Short reports with a public source link are the fastest way to keep the Atlas accurate.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What type of issue is this?
+      options:
+        - Wrong data / spec (model, VRAM, bandwidth, drafter, engine status)
+        - UI or layout bug
+        - Live sync / rate-limit issue
+        - Suggestion / idea
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened (or what number looks off)?
+      placeholder: Example — "Model X lists 800 GB/s instead of 819 GB/s in the Hardware Index."
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Public source link (if correcting data)
+      placeholder: https://huggingface.co/... or https://github.com/...
+    validations:
+      required: false
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Which edition were you using?
+      options:
+        - GitHub Pages (live link)
+        - Downloaded single HTML file
+        - Local Node server (npm run dev)
+        - Not sure
+    validations:
+      required: false

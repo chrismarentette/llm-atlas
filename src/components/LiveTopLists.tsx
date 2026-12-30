@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { ACTIVE_ENGINES } from '../data/enginesAndHardware';
 import { CONTEXT_OPTIONS, HARDWARE_TARGETS, KV_QUANT_PRESETS, QUANT_PRESETS } from '../data/moeAtlas';
+import { IS_STATIC_BUILD } from '../utils/runtime';
 import type {
   CuratedModel,
   HardwareId,
@@ -124,6 +125,15 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
   }>({ id: null, loading: false, error: null, data: null });
 
   const loadHfConfig = async (repo: string) => {
+    if (IS_STATIC_BUILD) {
+      setHfConfigState({
+        repo,
+        loading: false,
+        error: 'Live config.json inspection requires running the local Node server (npm run dev).',
+        data: null,
+      });
+      return;
+    }
     setHfConfigState({ repo, loading: true, error: null, data: null });
     try {
       const res = await fetch(`/api/hf/config?repo=${encodeURIComponent(repo)}`);
@@ -144,6 +154,15 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
   };
 
   const loadOrEndpoints = async (id: string) => {
+    if (IS_STATIC_BUILD) {
+      setOrEndpointsState({
+        id,
+        loading: false,
+        error: 'Live provider endpoint inspection requires running the local Node server (npm run dev).',
+        data: null,
+      });
+      return;
+    }
     setOrEndpointsState({ id, loading: true, error: null, data: null });
     try {
       const res = await fetch(`/api/openrouter/endpoints?id=${encodeURIComponent(id)}`);
@@ -415,14 +434,21 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
           <button
             type="button"
             onClick={onRefresh}
-            disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-blue-950 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+            disabled={isLoading || IS_STATIC_BUILD}
+            title={IS_STATIC_BUILD ? 'Live API sync requires the Node server (npm run dev / npm start).' : 'Refresh live OpenRouter & Hugging Face catalogs'}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-blue-950 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            {isLoading ? 'Syncing…' : 'Refresh Live'}
+            {IS_STATIC_BUILD ? 'Server Required for Live Sync' : isLoading ? 'Syncing…' : 'Refresh Live'}
           </button>
         </div>
       </div>
+
+      {IS_STATIC_BUILD && (
+        <div className="bg-canvas border border-border-hairline rounded-lg px-4 py-2.5 text-xs text-ink-secondary">
+          Running in <strong>Static / Offline Edition</strong>. Full curated models, VRAM/KV-cache math, quantization guide, and CSV export work locally; run <code className="font-mono text-[11px]">npm install &amp;&amp; npm run dev</code> from source for live OpenRouter &amp; Hugging Face syncing.
+        </div>
+      )}
 
       {/* Inline Error Notice (keeps curated baseline usable) */}
       {error && (

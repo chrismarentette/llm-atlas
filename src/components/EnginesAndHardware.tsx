@@ -9,6 +9,7 @@ import {
   HARDWARE_INDEX,
 } from '../data/enginesAndHardware';
 import { CONTEXT_OPTIONS, KV_QUANT_PRESETS, MODELS, QUANT_PRESETS } from '../data/moeAtlas';
+import { IS_STATIC_BUILD } from '../utils/runtime';
 import type {
   BackendTag,
   CuratedModel,
@@ -155,6 +156,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
 
   // Strictly opt-in: never fires automatically on page load, and respects server cooldown.
   const handleScanRadar = async (forceRefresh = false) => {
+    if (IS_STATIC_BUILD) return;
     if (forceRefresh && radarWaitSeconds > 0) return;
     setRadarLoading(true);
     setRadarError(null);
@@ -203,6 +205,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
   };
 
   useEffect(() => {
+    if (IS_STATIC_BUILD) return;
     let active = true;
     setReleasesLoading(true);
     fetch('/api/runtimes/releases')
@@ -1225,6 +1228,10 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
               );
             })}
           </div>
+        ) : IS_STATIC_BUILD ? (
+          <div className="text-xs text-ink-muted bg-canvas border border-border-hairline rounded-lg px-4 py-3">
+            Static / offline edition — live GitHub release tags run when hosting the Node server (<code className="font-mono text-[11px]">npm run dev</code>). All repository links in the 51-engine directory below work anytime.
+          </div>
         ) : !releasesLoading ? (
           <div className="text-xs text-ink-muted bg-canvas border border-border-hairline rounded-lg px-4 py-3">
             Latest GitHub release tags are temporarily unavailable. Use the repository links in the engine directory below to check recent builds.
@@ -1421,10 +1428,17 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
             <button
               type="button"
               onClick={() => void handleScanRadar(false)}
-              disabled={radarLoading || (radarRateLimited && !radarData?.cached && radarWaitSeconds > 0)}
+              disabled={IS_STATIC_BUILD || radarLoading || (radarRateLimited && !radarData?.cached && radarWaitSeconds > 0)}
+              title={IS_STATIC_BUILD ? 'Engine Radar requires running the local Node server (npm run dev).' : undefined}
               className="px-3.5 py-1.5 rounded-lg bg-ink text-white text-xs font-medium hover:bg-stone-800 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
             >
-              {radarLoading ? 'Scanning public repos…' : radarData ? 'Show cached scan' : 'Scan rising repos (opt-in)'}
+              {IS_STATIC_BUILD
+                ? 'Requires local server'
+                : radarLoading
+                ? 'Scanning public repos…'
+                : radarData
+                ? 'Show cached scan'
+                : 'Scan rising repos (opt-in)'}
             </button>
           </div>
         </div>
