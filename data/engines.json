@@ -1436,6 +1436,30 @@
         "Legacy"
       ],
       "note": "Archived with unpatched security advisory."
+    },
+    {
+      "id": "404-engine",
+      "name": "404 Engine",
+      "repo": "junkgpulab/404-engine",
+      "repoUrl": "https://github.com/junkgpulab/404-engine",
+      "category": "bespoke-hw",
+      "status": [
+        "UNVERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Q4E-derived CUDA engine for Qwen4-35B-A3B on two Tesla P100 16 GB cards (Pascal-only; CUDA 12.x): adaptive lookup/guess count, rough-vocab skip, weight prefetch, OpenAI-compatible server.",
+      "backends": [
+        "cuda"
+      ],
+      "formats": [
+        "GGUF"
+      ],
+      "defaultMultiplier": 1.0,
+      "supportsSpeculative": true,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "Qwen4-35B-A3B"
+      ]
     }
   ]
 }

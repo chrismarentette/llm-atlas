@@ -14,6 +14,13 @@ We use plain three-number versioning (`MAJOR.MINOR.PATCH`) so updates stay predi
 
 ---
 
+## [1.1.3] — 2026-12-30
+
+Engine registry addition.
+
+### Changes
+- Added `junkgpulab/404-engine` to `data/engines.json` as `UNVERIFIED` (MIT): Q4E-derived CUDA engine for Qwen4-35B-A3B on two Tesla P100 16 GB cards; Pascal/CUDA-only, not portable to node2 AMD/HIP.
+
 ## [1.1.2] — 2026-12-30
 
 Master View layout cleanup.
