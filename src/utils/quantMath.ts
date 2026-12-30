@@ -58,15 +58,16 @@ export function suggestLocalEngines(
   const hw = getHardwareTarget(hwId, extraProfiles);
   const lowerHint = modelNameHint.toLowerCase();
 
-  let tier: QuantEstimate['localUseCaseTier'] = 'Datacenter Node';
+  const totalSystemGb = backboneVramGb + engramRamGb;
+  let tier: QuantEstimate['localUseCaseTier'] = 'Datacenter / Multi-Node';
   if (backboneVramGb <= 28 && engramRamGb === 0) {
     tier = 'Home Desktop / Unified';
-  } else if (backboneVramGb <= 95 && engramRamGb <= 32) {
-    tier = 'Enthusiast Single-GPU / Halo';
-  } else if (backboneVramGb <= 220 || (engramRamGb > 0 && backboneVramGb <= 280)) {
-    tier = fit === 'Multi-GPU' ? 'RAM + NVMe Tiered Offload' : 'Workstation / Multi-GPU';
-  } else if (backboneVramGb <= 420) {
-    tier = 'Workstation / Multi-GPU';
+  } else if (totalSystemGb <= 125) {
+    tier = 'Single-GPU / Unified Local';
+  } else if (totalSystemGb <= 260) {
+    tier = 'Local (Single GPU + RAM Offload)';
+  } else if (totalSystemGb <= 490) {
+    tier = 'Local High-RAM / Multi-GPU';
   }
 
   // Pick realistic community engines based on hardware + model family + offload need

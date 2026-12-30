@@ -544,7 +544,7 @@ export default function App() {
         sparsityPct: hasWeights && totalB > 0 ? Math.max(0, Math.round((1 - activeB / totalB) * 100)) : 0,
         engramB: row.engramB,
         looped: false,
-        localFit: hasWeights && totalB <= 55,
+        localFit: hasWeights && (row.isMoE ? totalB <= 750 : totalB <= 120),
         kvTier: row.kvTier,
         hasDrafter: false,
         matchKeywords: [row.displayName.toLowerCase()],

@@ -359,10 +359,10 @@ export interface QuantEstimate {
   qualityRetentionPct: number;
   localUseCaseTier:
     | 'Home Desktop / Unified'
-    | 'Enthusiast Single-GPU / Halo'
-    | 'RAM + NVMe Tiered Offload'
-    | 'Workstation / Multi-GPU'
-    | 'Datacenter Node';
+    | 'Single-GPU / Unified Local'
+    | 'Local (Single GPU + RAM Offload)'
+    | 'Local High-RAM / Multi-GPU'
+    | 'Datacenter / Multi-Node';
   suggestedEngines: string[];
   formula: FormulaBreakdown;
 }

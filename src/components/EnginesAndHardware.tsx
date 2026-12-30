@@ -1095,7 +1095,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
                       ) : est.fit === 'Fits w/ Offload' ? (
                         <span className="text-amber-700 font-medium">◐ Offload</span>
                       ) : (
-                        <span className="text-ink-muted">▲ Multi-GPU</span>
+                        <span className="text-ink-muted">▲ High-RAM / Multi-GPU</span>
                       )}
                     </td>
                   </tr>

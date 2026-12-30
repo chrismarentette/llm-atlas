@@ -708,7 +708,9 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
               <div className="bg-surface-muted/70 rounded-lg p-3.5 space-y-2">
                 <div className="flex items-center justify-between text-[11px] text-ink-muted">
                   <span>Est. memory ({quant.label})</span>
-                  <span className="font-mono text-ink font-medium">{selectedMem.fit}</span>
+                  <span className="font-mono text-ink font-medium">
+                    {selectedMem.fit === 'Multi-GPU' ? 'High-RAM / Multi-GPU' : selectedMem.fit}
+                  </span>
                 </div>
                 <div className="flex items-baseline justify-between gap-2 font-mono tabular-nums">
                   <span className="text-lg font-semibold text-ink">{selectedMem.totalVramGb} GB VRAM</span>
@@ -726,6 +728,11 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                   <div>
                     Engines: <span className="text-ink">{selectedMem.suggestedEngines.join(' · ')}</span>
                   </div>
+                  {selectedModel.localFit && selectedMem.fit === 'Multi-GPU' && (
+                    <div className="text-emerald-800 pt-1">
+                      Local-capable: runs on a single GPU + DDR RAM offload or unified memory (try IQ2/IQ3/MXFP4 or a higher-RAM rig).
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (

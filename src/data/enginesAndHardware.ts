@@ -194,7 +194,7 @@ export const HARDWARE_INDEX: HardwareTarget[] = [
     bf16Tflops: 7912,
     baseUtilization: 0.56,
     backends: ['cuda'],
-    typicalUseCase: 'Multi-GPU serving for DeepSeek-V4.1-Flash, GLM-5.4, DeepSeek-V3, and frontier MoEs.',
+    typicalUseCase: 'High-concurrency serving for DeepSeek-V4.1-Flash, GLM-5.4, DeepSeek-V3, and multi-trillion MoEs (single-user local works via high-RAM offload).',
     recommendedEngineIds: ['vllm', 'sglang', 'tensorrt-llm', 'dynamo'],
   },
 ];

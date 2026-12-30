@@ -189,7 +189,7 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
       sparsityPct,
       engramB: safeEngram,
       looped: isLooped,
-      localFit: !isClosed && safeBackbone <= 55,
+      localFit: !isClosed && (archType === 'dense' ? safeBackbone <= 120 : safeTotal <= 750),
       kvTier,
       hasDrafter,
       matchKeywords: [cleanName.toLowerCase()],

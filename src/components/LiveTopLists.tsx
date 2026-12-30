@@ -386,7 +386,7 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
     if (fit === 'Fits w/ Offload') {
       return <span className="text-amber-700 font-medium">◐ Offload</span>;
     }
-    return <span className="text-ink-muted">▲ Multi-GPU</span>;
+    return <span className="text-ink-muted">▲ High-RAM / Multi-GPU</span>;
   };
 
   const fetchedLabel = liveData?.fetchedAt
