@@ -1,14 +1,18 @@
-name: Validate Engine Registry
+name: CI & Validate Engine Registry
 
 on:
   pull_request:
-    paths:
-      - 'data/engines.json'
-      - 'scripts/validate-engines.mjs'
+    branches: ['main']
   push:
     branches: ['main']
     paths:
       - 'data/engines.json'
+      - 'scripts/validate-engines.mjs'
+      - 'src/**'
+      - 'index.html'
+      - 'package.json'
+      - 'vite.config.ts'
+      - 'tsconfig.json'
 
 permissions:
   contents: read
@@ -23,7 +27,21 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '22'
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
 
       - name: Validate data/engines.json schema
         run: node scripts/validate-engines.mjs
+
+      - name: TypeScript check
+        run: npm run lint
+
+      - name: Verify static Pages build
+        run: npm run build:pages
