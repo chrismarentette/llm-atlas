@@ -1,6 +1,10 @@
 <h1 align="center">Inference &amp; Model Atlas</h1>
 
 <p align="center">
+  <a href="https://chrismarentette.github.io/llm-atlas/"><strong>🌐 Open Live Atlas</strong></a>
+</p>
+
+<p align="center">
   Compare open-weight &amp; API LLM architectures, quantization VRAM, KV-cache memory, decode/prefill speeds, speculative drafters, and 51 community inference engines — right in your browser.
 </p>
 
@@ -15,12 +19,10 @@
 
 ## How to Open the Atlas
 
-> **Note:** Clicking the image below only opens the picture file — GitHub shows files/docs by default until you open the live page link.
-
 1. **Open the live web page (easiest — zero downloads):**
-   Look in the **About** section on the right side of this GitHub page for the website link *(powered by GitHub Pages — repo owner: turn it on once in **Settings → Pages → Source: GitHub Actions**)*.
+   **👉 <a href="https://chrismarentette.github.io/llm-atlas/">https://chrismarentette.github.io/llm-atlas/</a>**
 2. **Take it home as one offline file (Windows, Mac, Linux — zero installs):**
-   Open **Releases** on the right side of this page, download **`inference-and-model-atlas.html`**, and double-click it to open in any browser.
+   Open **<a href="https://github.com/chrismarentette/llm-atlas/releases/latest">Releases</a>** on the right side of this page, download **`inference-and-model-atlas.html`**, and double-click it to open in any browser.
 3. **Run the full live version locally (adds live OpenRouter / Hugging Face / GitHub syncing):**
    Requires Node.js 20+:
    ```bash
@@ -30,7 +32,7 @@
    Then open `http://localhost:3000`.
 
 <p align="center">
-  <img src="./docs/assets/atlas-banner.jpg" alt="Inference and Model Atlas illustration" width="88%" />
+  <a href="https://chrismarentette.github.io/llm-atlas/"><img src="./docs/assets/atlas-banner.jpg" alt="Inference and Model Atlas illustration" width="88%" /></a>
 </p>
 
 ---
