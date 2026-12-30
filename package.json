@@ -14,7 +14,10 @@
     "clean": "rm -rf dist dist-single server.js",
     "lint": "tsc --noEmit",
     "fetch:live": "tsx scripts/fetch-live-catalog.ts",
-    "veracity:check": "node scripts/veracity-spotcheck.mjs"
+    "veracity:check": "node scripts/veracity-spotcheck.mjs",
+    "check:presets": "tsx scripts/check-presets.mjs",
+    "test:presets": "node --test scripts/check-presets.test.mjs",
+    "report:candidates": "tsx scripts/candidate-swaps.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

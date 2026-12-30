@@ -1,0 +1,85 @@
+{
+  "fetchedAt": "2026-12-27T06:17:00.000Z",
+  "sources": {
+    "openrouter": { "ok": true, "count": 3, "error": null },
+    "huggingface": { "ok": true, "count": 3, "error": null }
+  },
+  "openrouterModels": [
+    {
+      "id": "vendor/candidate-33b",
+      "name": "Candidate 33B MoE",
+      "family": "vendor",
+      "provider": "vendor",
+      "blendedPricePerM": 0.42,
+      "isFree": false,
+      "isMoEHint": true,
+      "inferredParamsB": 33,
+      "inferredActiveB": 3.2,
+      "createdAt": 1766000000
+    },
+    {
+      "id": "vendor/mid-flash-110b",
+      "name": "Mid Flash 110B",
+      "family": "vendor",
+      "provider": "vendor",
+      "blendedPricePerM": 0.35,
+      "isFree": false,
+      "isMoEHint": true,
+      "inferredParamsB": 110,
+      "inferredActiveB": 6.2,
+      "createdAt": 1766000000
+    },
+    {
+      "id": "vendor/alpha-model-30b",
+      "name": "Alpha Model 30B",
+      "family": "alphaorg",
+      "provider": "alphaorg",
+      "blendedPricePerM": 0.1,
+      "isFree": true,
+      "isMoEHint": true,
+      "inferredParamsB": 30,
+      "inferredActiveB": 3,
+      "createdAt": 1766000000
+    }
+  ],
+  "huggingfaceModels": [
+    {
+      "id": "vendor/candidate-hf-34b",
+      "author": "vendor",
+      "family": "vendor",
+      "name": "Candidate HF 34B",
+      "downloads": 5000,
+      "likes": 120,
+      "isMoEHint": true,
+      "inferredParamsB": 34,
+      "inferredActiveB": 3.5,
+      "formats": ["gguf"]
+    },
+    {
+      "id": "vendor/unrelated-hf-900b",
+      "author": "vendor",
+      "family": "vendor",
+      "name": "Unrelated HF 900B",
+      "downloads": 9000,
+      "likes": 200,
+      "isMoEHint": true,
+      "inferredParamsB": 900,
+      "inferredActiveB": 40,
+      "formats": ["safetensors"]
+    },
+    {
+      "id": "vendor/alpha-model-gguf",
+      "author": "alphaorg",
+      "family": "alphaorg",
+      "name": "Alpha Model GGUF",
+      "downloads": 9000,
+      "likes": 300,
+      "isMoEHint": true,
+      "inferredParamsB": 30,
+      "inferredActiveB": 3,
+      "formats": ["gguf"]
+    }
+  ],
+  "familyStats": [],
+  "formatStats": []
+}

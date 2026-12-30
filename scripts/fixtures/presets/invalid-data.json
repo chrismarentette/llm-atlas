@@ -1,0 +1,35 @@
+{
+  "models": [
+    { "id": "alpha-model", "name": "Alpha Model", "weightClass": "compact", "totalB": 30, "activeB": 3, "matchKeywords": [] },
+    { "id": "gamma-model", "name": "Gamma Model", "weightClass": "mid-flash", "totalB": 100, "activeB": 6, "matchKeywords": [] }
+  ],
+  "weightClasses": [
+    {
+      "id": "compact",
+      "archetype": "compact",
+      "label": "Compact & Local",
+      "range": "26B – 55B total",
+      "description": "Fixture compact archetype.",
+      "featuredPair": ["alpha-model", "missing-model"],
+      "reviewedAt": "not-a-date",
+      "reviewCadenceDays": 0,
+      "pairingIntent": "freeform"
+    }
+  ],
+  "diffPresets": [
+    {
+      "id": "default-cross-class",
+      "label": "Alpha vs Gamma cross-class",
+      "pair": ["alpha-model", "gamma-model"],
+      "archetype": "compact",
+      "reviewedAt": "2026-12-30",
+      "reviewCadenceDays": 90,
+      "pairingIntent": "same-role-weight-class"
+    },
+    {
+      "id": "default-cross-class",
+      "label": "Missing metadata",
+      "pair": ["alpha-model", "missing-model"]
+    }
+  ]
+}
