@@ -37,6 +37,14 @@ import {
   getQuantPreset,
   safeExternalHref,
 } from '../utils/quantMath';
+import {
+  CollapseButton,
+  GlossaryTrigger,
+  Hint,
+  MoreDetail,
+  WhyCompared,
+  useSectionOpen,
+} from './ProgressiveDisclosure';
 
 type LensId = 'all' | 'moe' | 'downloads' | 'value' | 'context' | 'local' | 'families';
 type SortKey = 'name' | 'params' | 'active' | 'context' | 'price' | 'downloads' | 'vram' | 'tps';
@@ -111,6 +119,9 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
   const [sortKey, setSortKey] = useState<SortKey>('downloads');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [activeRow, setActiveRow] = useState<UnifiedModelRow | null>(null);
+  const workbenchOpen = useSectionOpen('live-workbench');
+  const chartsOpen = useSectionOpen('live-charts');
+  const tableOpen = useSectionOpen('live-table');
   const [drawerKvQuant, setDrawerKvQuant] = useState<KvQuantId>('q8_0');
   const [hfConfigState, setHfConfigState] = useState<{
     repo: string | null;
@@ -475,7 +486,7 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
       <div className="bg-surface border border-border-hairline rounded-xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border-hairline">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-ink-muted">Saved rigs:</span>
+            <span className="text-ink-muted">Saved rigs: <Hint termKey="local-fit" /></span>
             {hardwarePresets.length === 0 ? (
               <span className="text-ink-secondary">
                 Using universal baseline ({hw.shortLabel})
@@ -500,19 +511,23 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
               })
             )}
           </div>
-          <button
-            type="button"
-            onClick={onOpenEnginesTab}
-            className="text-xs font-medium text-lapis hover:underline cursor-pointer whitespace-nowrap"
-          >
-            {hardwarePresets.length === 0 ? '+ Save your hardware preset' : 'Manage presets & rigs'}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenEnginesTab}
+              className="text-xs font-medium text-lapis hover:underline cursor-pointer whitespace-nowrap"
+            >
+              {hardwarePresets.length === 0 ? '+ Save your hardware preset' : 'Manage presets & rigs'}
+            </button>
+            <CollapseButton id="live-workbench" label="quantization workbench" />
+          </div>
         </div>
 
+        {workbenchOpen && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label htmlFor="wb-quant" className="block text-xs text-ink-muted mb-1.5">
-              Quantization Precision
+              <GlossaryTrigger termKey="quants">Quantization Precision</GlossaryTrigger>
             </label>
             <select
               id="wb-quant"
@@ -530,7 +545,7 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
 
           <div>
             <label htmlFor="wb-context" className="block text-xs text-ink-muted mb-1.5">
-              Target Context Window
+              <GlossaryTrigger termKey="context-window">Target Context Window</GlossaryTrigger>
             </label>
             <select
               id="wb-context"
@@ -576,8 +591,8 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
           </div>
 
           <div>
-            <label htmlFor="wb-engine" className="block text-xs text-ink-muted mb-1.5">
-              Inference Engine (Tok/s Index)
+            <label htmlFor="wb-engine" className="block text-xs text-ink-muted mb-1.5 inline-flex items-center gap-1">
+              Inference Engine (Tok/s Index) <Hint termKey="tok-s" />
             </label>
             <select
               id="wb-engine"
@@ -593,17 +608,20 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
             </select>
           </div>
         </div>
+        )}
       </div>
 
       {/* Family & Format Overview Charts */}
+      {chartsOpen ? (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <figure className="lg:col-span-7 bg-surface border border-border-hairline rounded-xl p-5">
           <div className="flex items-baseline justify-between gap-2 mb-4">
             <h3 className="font-serif text-base font-medium text-ink">
               Model Family Distribution
             </h3>
-            <span className="font-mono text-[11px] text-ink-muted">
+            <span className="flex items-center gap-1 font-mono text-[11px] text-ink-muted">
               {liveData?.sources.huggingface.ok ? 'HF downloads & counts' : 'Curated catalog counts'}
+              <CollapseButton id="live-charts" label="overview charts" />
             </span>
           </div>
           <div className="space-y-2.5">
@@ -668,10 +686,12 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
           </figcaption>
         </figure>
       </div>
+      ) : null}
 
       {/* Lens Switcher + Search/Source Filters */}
       <div className="bg-surface border border-border-hairline rounded-xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
           <div className="flex flex-wrap items-center gap-1 p-1 bg-surface-muted rounded-lg" role="tablist">
             {LENS_TABS.map((t) => (
               <button
@@ -687,6 +707,8 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
                 {t.label}
               </button>
             ))}
+          </div>
+            <CollapseButton id="live-table" label="model table" />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -727,10 +749,15 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
             </select>
           </div>
         </div>
+        <WhyCompared>
+          Lenses re-rank the same live + curated catalog by a single concern — sparse architecture, popularity, price,
+          context length, or local fit — so pick the lens that matches your decision. The selected quant/hardware
+          settings apply to every VRAM and tok/s estimate.
+        </WhyCompared>
       </div>
 
       {/* Main Comparative Table or Family Summary Table */}
-      {lens === 'families' ? (
+      {tableOpen && (lens === 'families' ? (
         <section className="bg-surface border border-border-hairline rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[700px]">
@@ -904,7 +931,7 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
             </>
           )}
         </section>
-      )}
+      ))}
 
       {/* Editorial Detail Drawer */}
       {activeRow && (
@@ -928,6 +955,13 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
                 <h3 className="font-serif text-2xl font-medium text-ink leading-tight break-words">
                   {activeRow.displayName}
                 </h3>
+                <p className="text-[11px] text-ink mt-2 bg-lapis-soft/50 border border-lapis/15 rounded-md px-2.5 py-1.5 leading-relaxed">
+                  {activeRow.totalB === null || activeRow.totalB <= 0
+                    ? 'Closed / undisclosed weights: available only through a hosted API; architecture details are not published.'
+                    : activeRow.isMoE
+                    ? `Sparse MoE: about ${formatParams(activeRow.activeB ?? activeRow.totalB)} of ${formatParams(activeRow.totalB)} parameters run per token${activeRow.engramB > 0 ? `, with ${activeRow.engramB}B offloaded to host RAM` : ''}.`
+                    : `Dense model: all ${formatParams(activeRow.totalB)} parameters run per token, so memory use is high but behavior is straightforward.`}
+                </p>
               </div>
               <button
                 type="button"
@@ -993,6 +1027,7 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
 
             {/* Live Architecture & Provider Inspectors */}
             {(activeRow.huggingfaceId || activeRow.openrouterId) && (
+              <MoreDetail id="live-drawer-inspect" label="More detail: inspect source config & providers">
               <div className="space-y-3">
                 <div className="flex flex-wrap gap-2">
                   {activeRow.huggingfaceId && (
@@ -1125,14 +1160,17 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
                   </div>
                 )}
               </div>
+              </MoreDetail>
             )}
 
             {/* Full 7-Quant Memory & Quality Table */}
             {activeRow.backboneB !== null && (
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                  <span className="text-xs font-semibold text-ink">
+                  <span className="text-xs font-semibold text-ink inline-flex items-center gap-1">
                     Quantization Matrix ({formatContext(contextLength)} ctx · {hw.shortLabel})
+                    <Hint termKey="quants" />
+                    <Hint termKey="kv-cache" />
                   </span>
                   <select
                     aria-label="KV cache precision"

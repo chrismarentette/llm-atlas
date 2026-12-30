@@ -6,6 +6,7 @@ export interface LineageStage {
   models: string;
   badge: string;
   delta: string;
+  plain?: string;
   bullets: string[];
   accent: string;
   targetModelId: string;
@@ -104,6 +105,7 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
         models: '236B-A21B',
         badge: 'MLA Breakthrough',
         delta: 'Low-rank KV compression',
+        plain: "Introduces compressed attention memory (MLA), making long contexts much cheaper in VRAM.",
         bullets: [
           'Introduced Multi-Head Latent Attention (MLA)',
           'Dramatically cut KV-cache memory vs GQA',
@@ -124,6 +126,7 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
         models: '671B-A37B',
         badge: 'FP8 & MTP Frontier',
         delta: '+ Aux-loss-free routing, FP8, MTP',
+        plain: "Adds smoother expert routing without extra loss, 8-bit training/storage, and mini draft heads for faster generation.",
         bullets: [
           'Native FP8 mixed-precision training end to end',
           '256 routed experts (top-8) + 1 shared expert',
@@ -145,6 +148,7 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
         models: '309B-A16B + 63.5B Engram',
         badge: 'Sparse + Engram + DSpark',
         delta: '+ 63.5B DDR Engram, mHC, DSpark',
+        plain: "Offloads a large N-gram memory to host RAM and uses block-style speculative drafting so a small active model can still run efficiently.",
         bullets: [
           'CSA2 / DSA indexer atop MLA for long-context speed',
           '63.5B Engram lookup table offloaded to host DDR',
@@ -200,6 +204,7 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
         models: '47B-A13B · 141B-A39B',
         badge: 'Coarse Sparse Era',
         delta: '8-expert top-2 GQA MoE',
+        plain: "Early open sparse MoE: eight experts per layer with only two active per token — fast for its size, but memory-heavy.",
         bullets: [
           'Pioneered popular open-weight sparse MoE serving',
           'Full softmax GQA across every layer',
@@ -220,6 +225,7 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
         models: '24B–123B Dense & Hybrid',
         badge: 'Efficiency & FP8/NVFP4',
         delta: '+ Better tokenizers & native quants',
+        plain: "Refines the dense/MoE lineup with stronger tokenizers and native quantized formats rather than major architecture changes.",
         bullets: [
           'Focused on dense high-density coding/tool quality',
           'Added Tekken tokenizer & long-context RoPE tuning',
@@ -240,6 +246,7 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
         models: '98B–172B class · ~6.7B active',
         badge: 'Mid-Weight Flash Peer',
         delta: '+ Hybrid linear/sparse + DFlash2/MTP',
+        plain: "Compact mid-generation model combining linear attention with a light drafter for faster local inference.",
         bullets: [
           'Direct peer to Qwen3.8-Flash-Next weight class',
           'Compact active footprint (~6.7B) for fast single-GPU decode',
@@ -289,6 +296,7 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
         models: '9B–32B Dense',
         badge: 'Agent & Tool Baseline',
         delta: 'Standard GQA dense stack',
+        plain: "Standard dense transformer — every parameter runs per token, simple but memory-hungry.",
         bullets: [
           'Clean open-weight baseline with strong bilingual coding',
           'Full dense computation every token',
@@ -309,6 +317,7 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
         models: '106B–355B+ MoE',
         badge: 'Sparse Coding Scale',
         delta: '+ Fine-grained MoE + MTP',
+        plain: "Moves to fine-grained sparse experts plus multi-token prediction to get more capacity per unit of compute.",
         bullets: [
           'Adopted sparse routing with always-active shared experts',
           'Strong agentic SWE and long-context coding throughput',
@@ -327,6 +336,7 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
         models: 'Looped frontier weights',
         badge: 'Recurrent Depth',
         delta: '+ Multi-pass physical layer reuse',
+        plain: "Reuses the same physical layers for several passes, gaining effective depth without storing more layers.",
         bullets: [
           'Reuses physical transformer blocks for extra reasoning depth',
           'Increases effective FLOPs per token without extra VRAM',
@@ -373,6 +383,7 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
         models: 'Long-Context Reasoning',
         badge: 'RL & Long Context',
         delta: 'Context scaling foundation',
+        plain: "Focuses on extending usable context length first; architecture stays relatively conventional.",
         bullets: [
           'Multimodal RL reasoning with extended context lengths',
           'Highlighted KV-cache bottleneck of pure softmax attention',
@@ -390,6 +401,7 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
         models: '1T-A32B MoE · Muon',
         badge: 'Muon Optimizer at Scale',
         delta: '+ MuonClip + ultra-sparse MoE',
+        plain: "Scales to a very sparse mixture-of-experts and uses a clipped optimizer for stable training at large size.",
         bullets: [
           'Validated Muon optimizer stability at trillion-param scale',
           '384 experts with ultra-low active ratio (~3.2%)',
@@ -408,6 +420,7 @@ export const FAMILY_LINEAGES: FamilyLineage[] = [
         models: 'Frontier Linear + LatentMoE',
         badge: 'KDA + LatentMoE + AttnRes',
         delta: '+ Kimi Delta Attn & LatentMoE',
+        plain: "Adds its own delta-attention variant and latent experts to push sparsity and context efficiency further.",
         bullets: [
           'Combines Kimi Delta Attention (KDA) for O(N) recurrence',
           'Projects tokens into low-rank LatentMoE expert space',

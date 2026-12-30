@@ -3,6 +3,14 @@ import { ArrowRight } from 'lucide-react';
 import { FAMILIES, MAP_FILTERS, WEIGHT_CLASSES } from '../data/moeAtlas';
 import type { CuratedModel, HardwareId, HardwareTarget, QuantId } from '../types/atlas';
 import { estimateQuantMemory, getHardwareTarget, getQuantPreset } from '../utils/quantMath';
+import { BADGE_TONES, getModelBadges, getModelOneLiner } from '../utils/plainLanguage';
+import {
+  CollapseButton,
+  GlossaryTrigger,
+  Hint,
+  MoreDetail,
+  useSectionOpen,
+} from './ProgressiveDisclosure';
 
 interface SparsityMapProps {
   curatedModels: CuratedModel[];
@@ -53,6 +61,8 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
   const [filter, setFilter] = useState<string>('all');
   const [scaleMode, setScaleMode] = useState<'total' | 'backbone'>('total');
   const [hovered, setHovered] = useState<{ model: CuratedModel; x: number; y: number } | null>(null);
+  const figureOpen = useSectionOpen('map-figure');
+  const inspectorOpen = useSectionOpen('map-inspector');
 
   const plottableModels = useMemo(
     () => curatedModels.filter((m) => m.totalB > 0 && m.activeB > 0),
@@ -241,6 +251,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
               <circle cx="8" cy="8" r="2.8" fill="var(--atlas-family-qwen-ink)" />
             </svg>
             Dashed ring = DDR-offloaded N-gram / Engram
+            <Hint termKey="engram" />
           </span>
           <span className="inline-flex items-center gap-2 whitespace-nowrap">
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -248,6 +259,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
               <circle cx="8" cy="8" r="3.2" fill="var(--atlas-family-inkling-ink)" />
             </svg>
             Double ring = Looped depth
+            <Hint termKey="looped-depth" />
           </span>
         </div>
       </div>
@@ -269,9 +281,13 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                 {scaleMode === 'backbone' ? ' · Offloaded N-gram / Engram tables excluded from x-axis' : ''}
               </p>
             </div>
-            <span className="font-mono text-xs text-ink-muted tabular-nums">Fig. 1.1</span>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs text-ink-muted tabular-nums">Fig. 1.1</span>
+              <CollapseButton id="map-figure" label="parameter map figure" />
+            </div>
           </div>
 
+          {figureOpen ? (
           <div className="relative w-full">
             <svg
               viewBox={`0 0 ${vbW} ${vbH}`}
@@ -614,9 +630,11 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
               </div>
             )}
           </div>
+          ) : null}
 
           <figcaption className="mt-3 pt-3 border-t border-border-hairline text-xs text-ink-muted leading-relaxed">
-            <em>Reading the plot:</em> Nodes lower and further right activate fewer parameters relative to total
+            <em>Reading the plot:</em> Nodes lower and further right{' '}
+            <GlossaryTrigger termKey="sparsity">activate fewer parameters</GlossaryTrigger> relative to total
             capacity. Toggle <strong className="font-medium text-ink-secondary">GPU Backbone Only</strong> to shift
             offloaded-memory models (DeepSeek-V4.1-Flash, Tencent Hy4 Flash, Qwen3.8-Flash-Next, Qwen4) to their true
             HBM-resident footprint.
@@ -627,10 +645,13 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
         <aside className="lg:col-span-4 bg-surface border border-border-hairline rounded-xl p-5 flex flex-col justify-between gap-5">
           <div className="space-y-4">
             <div>
-              <div className="flex items-center gap-2 text-xs text-ink-muted mb-1">
-                <span>{selectedModel.org}</span>
-                <span aria-hidden="true">·</span>
-                <span>{weightClassLabel}</span>
+              <div className="flex items-center justify-between gap-2 text-xs text-ink-muted mb-1">
+                <div className="flex items-center gap-2">
+                  <span>{selectedModel.org}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{weightClassLabel}</span>
+                </div>
+                <CollapseButton id="map-inspector" label="model inspector" />
               </div>
               <h3 className="font-serif text-2xl font-medium text-ink tracking-tight leading-tight">
                 {selectedModel.name}
@@ -638,8 +659,27 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
               <p className="text-sm text-ink-secondary leading-relaxed mt-2.5">
                 {selectedModel.summary}
               </p>
+              <p className="text-xs text-ink font-medium leading-relaxed mt-2 bg-lapis-soft/50 border border-lapis/15 rounded-lg px-3 py-2">
+                {getModelOneLiner(selectedModel)}
+              </p>
+              <div className="flex flex-wrap gap-1.5 mt-2.5">
+                {getModelBadges(selectedModel).map((badge) => (
+                  <span
+                    key={badge.label}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-medium ${BADGE_TONES[badge.tone]}`}
+                  >
+                    {badge.term ? (
+                      <GlossaryTrigger termKey={badge.term}>{badge.label}</GlossaryTrigger>
+                    ) : (
+                      badge.label
+                    )}
+                  </span>
+                ))}
+              </div>
             </div>
 
+            {inspectorOpen && (
+            <>
             {/* Key Ratio Strip */}
             <div className="grid grid-cols-3 gap-3 py-3 border-y border-border-hairline">
               <div>
@@ -653,7 +693,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-ink-muted">Active</div>
+                <div className="text-[11px] text-ink-muted inline-flex items-center gap-1">Active <Hint termKey="active-params" /></div>
                 <div
                   className="font-mono text-sm font-semibold tabular-nums mt-0.5"
                   style={{ color: FAMILIES[selectedModel.family].ink }}
@@ -662,7 +702,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-ink-muted">Ratio</div>
+                <div className="text-[11px] text-ink-muted inline-flex items-center gap-1">Ratio <Hint termKey="sparsity" /></div>
                 <div className="font-mono text-sm font-semibold text-ink tabular-nums mt-0.5">
                   {selectedModel.totalB <= 0 ? '—' : `${selectedModel.sparsityPct}%`}
                 </div>
@@ -670,13 +710,14 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
             </div>
 
             {/* Accession Metadata Definition List */}
+            <MoreDetail id="map-accession-meta" label="More detail: layer pattern, routing, KV & drafter">
             <dl className="divide-y divide-border-hairline text-xs">
               <div className="py-2 flex justify-between gap-3">
                 <dt className="text-ink-muted shrink-0">Layer pattern</dt>
                 <dd className="text-ink text-right font-medium">{selectedModel.layerPatternTitle}</dd>
               </div>
               <div className="py-2 flex justify-between gap-3">
-                <dt className="text-ink-muted shrink-0">MoE routing</dt>
+                <dt className="text-ink-muted shrink-0 inline-flex items-center gap-1">MoE routing <Hint termKey="moe" /></dt>
                 <dd className="font-mono text-ink text-right tabular-nums">
                   {selectedModel.totalB <= 0
                     ? 'Undisclosed'
@@ -686,22 +727,23 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                 </dd>
               </div>
               <div className="py-2 flex justify-between gap-3">
-                <dt className="text-ink-muted shrink-0">Memory offload</dt>
+                <dt className="text-ink-muted shrink-0 inline-flex items-center gap-1">Memory offload <Hint termKey="engram" /></dt>
                 <dd className="text-ink text-right">{selectedModel.extras.memory}</dd>
               </div>
               <div className="py-2 flex justify-between gap-3">
-                <dt className="text-ink-muted shrink-0">KV compression</dt>
+                <dt className="text-ink-muted shrink-0 inline-flex items-center gap-1">KV compression <Hint termKey="kv-cache" /></dt>
                 <dd className="text-ink text-right">{selectedModel.extras.kv}</dd>
               </div>
               <div className="py-2 flex justify-between gap-3">
-                <dt className="text-ink-muted shrink-0">Drafter</dt>
+                <dt className="text-ink-muted shrink-0 inline-flex items-center gap-1">Drafter <Hint termKey="drafter" /></dt>
                 <dd className="text-ink text-right">{selectedModel.extras.drafter}</dd>
               </div>
               <div className="py-2 flex justify-between gap-3">
-                <dt className="text-ink-muted shrink-0">Quant / opt.</dt>
+                <dt className="text-ink-muted shrink-0 inline-flex items-center gap-1">Quant / opt. <Hint termKey="quants" /></dt>
                 <dd className="text-ink text-right">{selectedModel.extras.quantOpt}</dd>
               </div>
             </dl>
+            </MoreDetail>
 
             {/* Quick Quant Footprint & Realistic Local Use Case Readout */}
             {selectedMem ? (
@@ -739,6 +781,8 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
               <div className="bg-surface-muted/70 rounded-lg p-3.5 text-[11px] text-ink-secondary">
                 API-only / closed-weight model — local VRAM and tok/s estimates are omitted because weight counts and architectures are undisclosed.
               </div>
+            )}
+            </>
             )}
           </div>
 
