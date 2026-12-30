@@ -266,7 +266,7 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
               setShowAddForm((v) => !v);
               setFormError(null);
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-ink text-white text-xs font-medium hover:bg-stone-800 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-ink text-ink-contrast text-xs font-medium hover:bg-ink-hover transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             {showAddForm ? 'Hide add form' : 'Add model'}
@@ -320,22 +320,22 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmClear(true)}
-                className="inline-flex items-center gap-1 text-rose-700 hover:text-rose-900 cursor-pointer"
+                className="inline-flex items-center gap-1 text-bad-ink hover:text-bad-ink cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 Clear all
               </button>
             )}
             {confirmClear && (
-              <span className="inline-flex items-center gap-2 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1">
-                <span className="text-rose-900 font-medium">Clear all {curatedModels.length}?</span>
+              <span className="inline-flex items-center gap-2 bg-bad-bg border border-bad-border rounded-lg px-2.5 py-1">
+                <span className="text-bad-ink font-medium">Clear all {curatedModels.length}?</span>
                 <button
                   type="button"
                   onClick={() => {
                     onClearAll();
                     setConfirmClear(false);
                   }}
-                  className="font-semibold text-rose-800 hover:underline cursor-pointer"
+                  className="font-semibold text-bad-ink hover:underline cursor-pointer"
                 >
                   Confirm
                 </button>
@@ -598,7 +598,7 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
             )}
 
             <div className="flex items-center justify-between pt-1">
-              <span className="text-[11px] text-amber-800">{formError ?? ''}</span>
+              <span className="text-[11px] text-warn-ink">{formError ?? ''}</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -612,7 +612,7 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-3.5 py-1.5 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-blue-950 transition-colors cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-lapis-hover transition-colors cursor-pointer"
                 >
                   Add to curated list
                 </button>
@@ -686,7 +686,7 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
                     type="button"
                     onClick={() => onDeleteModel(m.id)}
                     aria-label={`Remove ${m.name} from curated list`}
-                    className="p-1.5 rounded-lg text-ink-muted hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
+                    className="p-1.5 rounded-lg text-ink-muted hover:text-bad-ink hover:bg-bad-bg transition-colors cursor-pointer shrink-0"
                   >
                     <X className="w-4 h-4" aria-hidden="true" />
                   </button>

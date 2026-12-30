@@ -3,7 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#fbf9f5" />
     <title>Inference and Model Atlas</title>
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('moe-atlas-theme-v1');
+          var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', dark ? '#141311' : '#fbf9f5');
+        } catch (e) {}
+      })();
+    </script>
     <meta name="description" content="Editorial research atlas comparing open-weight, open-source, MoE, dense, hybrid, and API models alongside hardware bandwidth math, speculative drafters, inference engines, and live OpenRouter and Hugging Face data." />
     <meta property="og:title" content="Inference and Model Atlas" />
     <meta property="og:description" content="Compare model architectures, quantization memory, KV-cache precision, prefill/decode rates, speculative drafters, and live OpenRouter and Hugging Face catalogs." />

@@ -382,10 +382,10 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
 
   const renderFitLabel = (fit: 'Fits GPU' | 'Fits w/ Offload' | 'Multi-GPU') => {
     if (fit === 'Fits GPU') {
-      return <span className="text-emerald-700 font-medium">● Fits GPU</span>;
+      return <span className="text-good-ink font-medium">● Fits GPU</span>;
     }
     if (fit === 'Fits w/ Offload') {
-      return <span className="text-amber-700 font-medium">◐ Offload</span>;
+      return <span className="text-warn-ink font-medium">◐ Offload</span>;
     }
     return <span className="text-ink-muted">▲ High-RAM / Multi-GPU</span>;
   };
@@ -440,7 +440,7 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
             onClick={onRefresh}
             disabled={isLoading || IS_STATIC_BUILD}
             title={IS_STATIC_BUILD ? 'Static site refreshes weekly; run the local Node server (npm run dev / npm start) for on-demand live sync.' : 'Refresh live OpenRouter & Hugging Face catalogs'}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-blue-950 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-lapis-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
             {IS_STATIC_BUILD ? 'Server Required for Live Sync' : isLoading ? 'Syncing…' : 'Refresh Live'}
@@ -458,13 +458,13 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
       {error && (
         <div
           role="alert"
-          className="bg-amber-50/80 border border-amber-200 rounded-lg px-4 py-3 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2"
+          className="bg-warn-bg border border-warn-border rounded-lg px-4 py-3 text-xs text-warn-ink flex flex-wrap items-center justify-between gap-2"
         >
           <span>{error}</span>
           <button
             type="button"
             onClick={onRefresh}
-            className="font-semibold underline hover:text-amber-950 cursor-pointer"
+            className="font-semibold underline hover:text-warn-ink-strong cursor-pointer"
           >
             Retry sync
           </button>
@@ -625,7 +625,7 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
                       className="h-full rounded-full"
                       style={{
                         width: `${pct}%`,
-                        backgroundColor: familyFilter === f.family ? '#1E3A8A' : '#57534E',
+                        backgroundColor: familyFilter === f.family ? 'var(--color-lapis)' : 'var(--color-ink-secondary)',
                       }}
                     />
                   </div>
@@ -1211,7 +1211,7 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
                     onInspectCurated(activeRow.curatedId!);
                     setActiveRow(null);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-blue-950 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-lapis-hover transition-colors cursor-pointer"
                 >
                   Open in Architecture Compare
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1223,7 +1223,7 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
                     onPromoteLiveModel(activeRow);
                     setActiveRow(null);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ink text-white text-xs font-medium hover:bg-stone-800 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ink text-ink-contrast text-xs font-medium hover:bg-ink-hover transition-colors cursor-pointer"
                 >
                   Add to curated atlas
                 </button>

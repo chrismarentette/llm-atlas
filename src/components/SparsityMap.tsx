@@ -120,7 +120,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
         <button
           type="button"
           onClick={onOpenCuratedManager}
-          className="px-4 py-2 rounded-lg bg-ink text-white text-xs font-medium hover:bg-stone-800 transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-lg bg-ink text-ink-contrast text-xs font-medium hover:bg-ink-hover transition-colors cursor-pointer"
         >
           Manage curated list
         </button>
@@ -151,10 +151,10 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
 
   // Subtle weight-class backdrop bands along the horizontal parameter axis
   const bands = [
-    { label: 'Compact', min: 18, max: 68, fill: 'rgba(190, 24, 93, 0.032)' },
-    { label: 'Mid-Weight Flash', min: 68, max: 195, fill: 'rgba(14, 116, 144, 0.035)' },
-    { label: 'Heavy Engram', min: 195, max: 600, fill: 'rgba(4, 120, 87, 0.032)' },
-    { label: 'Frontier', min: 600, max: 3800, fill: 'rgba(180, 83, 9, 0.028)' },
+    { label: 'Compact', min: 18, max: 68, fill: 'var(--atlas-band-compact)' },
+    { label: 'Mid-Weight Flash', min: 68, max: 195, fill: 'var(--atlas-band-mid-flash)' },
+    { label: 'Heavy Engram', min: 195, max: 600, fill: 'var(--atlas-band-heavy-engram)' },
+    { label: 'Frontier', min: 600, max: 3800, fill: 'var(--atlas-band-frontier)' },
   ];
 
   const getModelXParam = (m: CuratedModel) => (scaleMode === 'backbone' ? m.backboneB : m.totalB);
@@ -177,7 +177,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                   onClick={() => setFilter(f.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
-                      ? 'bg-ink text-white'
+                      ? 'bg-ink text-ink-contrast'
                       : 'bg-surface-muted/70 text-ink-secondary hover:bg-surface-muted hover:text-ink'
                   }`}
                 >
@@ -237,15 +237,15 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
           </span>
           <span className="inline-flex items-center gap-2 whitespace-nowrap">
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <circle cx="8" cy="8" r="6.5" fill="none" stroke="#0E7490" strokeWidth="1.5" strokeDasharray="2.5 2" />
-              <circle cx="8" cy="8" r="2.8" fill="#0E7490" />
+              <circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--atlas-family-qwen-ink)" strokeWidth="1.5" strokeDasharray="2.5 2" />
+              <circle cx="8" cy="8" r="2.8" fill="var(--atlas-family-qwen-ink)" />
             </svg>
             Dashed ring = DDR-offloaded N-gram / Engram
           </span>
           <span className="inline-flex items-center gap-2 whitespace-nowrap">
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <circle cx="8" cy="8" r="6.5" fill="none" stroke="#BE185D" strokeWidth="1.25" />
-              <circle cx="8" cy="8" r="3.2" fill="#BE185D" />
+              <circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--atlas-family-inkling-ink)" strokeWidth="1.25" />
+              <circle cx="8" cy="8" r="3.2" fill="var(--atlas-family-inkling-ink)" />
             </svg>
             Double ring = Looped depth
           </span>
@@ -297,7 +297,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                       <text
                         x={(x1 + x2) / 2}
                         y={pad.top + 14}
-                        fill="#78716C"
+                        fill="var(--color-ink-muted)"
                         fontSize="9.5"
                         fontFamily="Plus Jakarta Sans, sans-serif"
                         fontWeight="600"
@@ -321,14 +321,14 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                       y1={pad.top}
                       x2={x}
                       y2={pad.top + plotH}
-                      stroke="#E5E0D8"
+                      stroke="var(--color-border-hairline)"
                       strokeWidth="1"
                       strokeDasharray="2 3"
                     />
                     <text
                       x={x}
                       y={pad.top + plotH + 19}
-                      fill="#57534E"
+                      fill="var(--color-ink-secondary)"
                       fontSize="10.5"
                       fontFamily="IBM Plex Mono, monospace"
                       textAnchor="middle"
@@ -349,14 +349,14 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                       y1={y}
                       x2={pad.left + plotW}
                       y2={y}
-                      stroke="#E5E0D8"
+                      stroke="var(--color-border-hairline)"
                       strokeWidth="1"
                       strokeDasharray="2 3"
                     />
                     <text
                       x={pad.left - 10}
                       y={y + 3.5}
-                      fill="#57534E"
+                      fill="var(--color-ink-secondary)"
                       fontSize="10.5"
                       fontFamily="IBM Plex Mono, monospace"
                       textAnchor="end"
@@ -383,7 +383,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                         y1={logY(y1)}
                         x2={logX(x2)}
                         y2={logY(y2)}
-                        stroke="rgba(87, 83, 78, 0.25)"
+                        stroke="var(--color-border-strong)"
                         strokeWidth="1"
                         strokeDasharray="5 4"
                       />
@@ -391,7 +391,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                         <text
                           x={logX(lx)}
                           y={logY(ly) - 5}
-                          fill="#78716C"
+                          fill="var(--color-ink-muted)"
                           fontSize="9.5"
                           fontFamily="IBM Plex Mono, monospace"
                           textAnchor="end"
@@ -431,7 +431,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                       y1={pad.top}
                       x2={hovered.x}
                       y2={pad.top + plotH}
-                      stroke="#1E3A8A"
+                      stroke="var(--color-focus)"
                       strokeWidth="1"
                       strokeOpacity="0.35"
                     />
@@ -440,7 +440,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                       y1={hovered.y}
                       x2={pad.left + plotW}
                       y2={hovered.y}
-                      stroke="#1E3A8A"
+                      stroke="var(--color-focus)"
                       strokeWidth="1"
                       strokeOpacity="0.35"
                     />
@@ -455,7 +455,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                 width={plotW}
                 height={plotH}
                 fill="none"
-                stroke="#CFC7BA"
+                stroke="var(--color-border-strong)"
                 strokeWidth="1"
               />
 
@@ -463,7 +463,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
               <text
                 x={pad.left + plotW / 2}
                 y={vbH - 12}
-                fill="#1C1917"
+                fill="var(--color-ink)"
                 fontSize="11.5"
                 fontWeight="500"
                 fontFamily="Plus Jakarta Sans, sans-serif"
@@ -476,7 +476,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
               <text
                 x="18"
                 y={pad.top + plotH / 2}
-                fill="#1C1917"
+                fill="var(--color-ink)"
                 fontSize="11.5"
                 fontWeight="500"
                 fontFamily="Plus Jakarta Sans, sans-serif"
@@ -496,7 +496,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                       cx={logX(m.totalB)}
                       cy={logY(m.activeB)}
                       r="3.2"
-                      fill="#FFFFFF"
+                      fill="var(--color-surface)"
                       stroke={FAMILIES[m.family].ink}
                       strokeWidth="1.2"
                       opacity={isVis ? 0.55 : 0.12}
@@ -552,19 +552,19 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                       cy={cy}
                       r={isSelected ? 7.5 : 6}
                       fill={fam.ink}
-                      stroke="#FFFFFF"
+                      stroke="var(--color-surface)"
                       strokeWidth="2"
                     />
                     {isVisible && (
                       <text
                         x={cx + off.dx}
                         y={cy + off.dy}
-                        fill={isSelected ? '#1C1917' : '#44403C'}
+                        fill={isSelected ? 'var(--color-ink)' : 'var(--color-ink-secondary)'}
                         fontSize={isSelected ? 11.2 : 10.2}
                         fontWeight={isSelected ? 700 : 500}
                         fontFamily="Plus Jakarta Sans, sans-serif"
                         textAnchor={off.anchor}
-                        stroke="#FFFFFF"
+                        stroke="var(--color-surface)"
                         strokeWidth="3.5"
                         paintOrder="stroke"
                       >
@@ -729,7 +729,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                     Engines: <span className="text-ink">{selectedMem.suggestedEngines.join(' · ')}</span>
                   </div>
                   {selectedModel.localFit && selectedMem.fit === 'Multi-GPU' && (
-                    <div className="text-emerald-800 pt-1">
+                    <div className="text-good-ink pt-1">
                       Local-capable: runs on a single GPU + DDR RAM offload or unified memory (try IQ2/IQ3/MXFP4 or a higher-RAM rig).
                     </div>
                   )}
@@ -745,7 +745,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
           <button
             type="button"
             onClick={() => onCompareModel(selectedModel.id)}
-            className="w-full py-2.5 px-4 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-blue-950 transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+            className="w-full py-2.5 px-4 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-lapis-hover transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
           >
             Compare with weight-class peer
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

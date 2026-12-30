@@ -24,7 +24,7 @@ export const QwenLineage: React.FC<QwenLineageProps> = ({ onOpenCompare }) => {
         <button
           type="button"
           onClick={() => onOpenCompare('qwen38-flash-next')}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-blue-950 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-lapis-hover transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           Compare Qwen3.8-Flash-Next vs Mistral 5 Nano
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -40,7 +40,10 @@ export const QwenLineage: React.FC<QwenLineageProps> = ({ onOpenCompare }) => {
           >
             <div className="space-y-3.5">
               <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-border-hairline">
-                <span className="font-mono text-xs font-semibold tabular-nums" style={{ color: s.accent }}>
+                <span
+                  className="font-mono text-xs font-semibold tabular-nums atlas-accent-text"
+                  style={{ '--accent-color': s.accent } as React.CSSProperties}
+                >
                   {s.stage}
                 </span>
                 <span className="text-[11px] text-ink-muted text-right">{s.badge}</span>

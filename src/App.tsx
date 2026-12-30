@@ -7,6 +7,7 @@ import { LiveTopLists } from './components/LiveTopLists';
 import { LineagesView } from './components/LineagesView';
 import { SimilarityMatrix } from './components/SimilarityMatrix';
 import { SparsityMap } from './components/SparsityMap';
+import { ThemeToggle } from './components/ThemeToggle';
 import { DIFF_PRESETS, FAMILIES, MODELS, WEIGHT_CLASSES } from './data/moeAtlas';
 import veracityMeta from '../data/veracity.json';
 import { IS_STATIC_BUILD } from './utils/runtime';
@@ -775,8 +776,9 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: 1 primary action */}
-          <div className="flex items-center shrink-0">
+          {/* Zone 3: theme toggle + 1 primary action */}
+          <div className="flex items-center gap-2 shrink-0">
+            <ThemeToggle />
             <button
               type="button"
               onClick={() => {
@@ -786,7 +788,7 @@ export default function App() {
                 setActiveTab('top');
               }}
               disabled={isSyncing}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ink text-white text-xs font-medium hover:bg-stone-800 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ink text-ink-contrast text-xs font-medium hover:bg-ink-hover disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
               {IS_STATIC_BUILD ? 'Static Edition' : isSyncing ? 'Syncing…' : 'Sync Live Data'}
@@ -837,8 +839,8 @@ export default function App() {
           <div
             className={`px-4 py-2.5 rounded-lg border text-xs flex items-center justify-between gap-3 ${
               workspaceNotice.kind === 'ok'
-                ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
-                : 'bg-rose-50/70 border-rose-200 text-rose-900'
+                ? 'bg-good-bg border-good-border text-good-ink'
+                : 'bg-bad-bg border-bad-border text-bad-ink'
             }`}
           >
             <span>{workspaceNotice.text}</span>

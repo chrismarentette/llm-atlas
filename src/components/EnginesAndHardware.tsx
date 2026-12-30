@@ -64,11 +64,11 @@ interface EnginesAndHardwareProps {
 }
 
 const STATUS_STYLE: Record<VerificationStatus, string> = {
-  VERIFIED: 'text-emerald-800',
-  UNVERIFIED: 'text-amber-800',
-  'CLEAN-ROOM ONLY': 'text-rose-800',
+  VERIFIED: 'text-good-ink',
+  UNVERIFIED: 'text-warn-ink',
+  'CLEAN-ROOM ONLY': 'text-bad-ink',
   QUIET: 'text-ink-muted',
-  MAINTENANCE: 'text-amber-800',
+  MAINTENANCE: 'text-warn-ink',
   ARCHIVED: 'text-ink-muted',
 };
 
@@ -494,7 +494,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
             <button
               type="button"
               onClick={() => openPresetForm(presetFormMode === 'custom' ? 'closed' : 'custom')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ink text-white text-xs font-medium hover:bg-stone-800 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ink text-ink-contrast text-xs font-medium hover:bg-ink-hover transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               Add custom rig
@@ -727,7 +727,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div className="text-[11px] text-amber-800">{presetError ?? ''}</div>
+              <div className="text-[11px] text-warn-ink">{presetError ?? ''}</div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -741,7 +741,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-3.5 py-1.5 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-blue-950 transition-colors cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-lapis-hover transition-colors cursor-pointer"
                 >
                   Save preset locally
                 </button>
@@ -1091,9 +1091,9 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
                     </td>
                     <td className="py-3 px-5 text-right text-[11px] whitespace-nowrap">
                       {est.fit === 'Fits GPU' ? (
-                        <span className="text-emerald-700 font-medium">● Fits GPU</span>
+                        <span className="text-good-ink font-medium">● Fits GPU</span>
                       ) : est.fit === 'Fits w/ Offload' ? (
-                        <span className="text-amber-700 font-medium">◐ Offload</span>
+                        <span className="text-warn-ink font-medium">◐ Offload</span>
                       ) : (
                         <span className="text-ink-muted">▲ High-RAM / Multi-GPU</span>
                       )}
@@ -1174,7 +1174,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
           {releasesLoading && <span className="text-[11px] text-ink-muted">Checking releases…</span>}
         </div>
         {releasesRateLimited && (
-          <div className="text-xs text-amber-900 bg-amber-50/70 border border-amber-200 rounded-lg px-4 py-2">
+          <div className="text-xs text-warn-ink bg-warn-bg border border-warn-border rounded-lg px-4 py-2">
             GitHub rate limit reached — pausing release checks automatically until the window resets
             {releasesCooldownUntilMs > nowMs
               ? ` (${formatWaitLabel(Math.ceil((releasesCooldownUntilMs - nowMs) / 1000))}).`
@@ -1271,7 +1271,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
                   onClick={() => setCategoryFilter(cat.id)}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
                     categoryFilter === cat.id
-                      ? 'bg-ink text-white'
+                      ? 'bg-ink text-ink-contrast'
                       : 'bg-surface-muted/70 text-ink-secondary hover:bg-surface-muted hover:text-ink'
                   }`}
                 >
@@ -1430,7 +1430,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
               onClick={() => void handleScanRadar(false)}
               disabled={IS_STATIC_BUILD || radarLoading || (radarRateLimited && !radarData?.cached && radarWaitSeconds > 0)}
               title={IS_STATIC_BUILD ? 'Engine Radar requires running the local Node server (npm run dev).' : undefined}
-              className="px-3.5 py-1.5 rounded-lg bg-ink text-white text-xs font-medium hover:bg-stone-800 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-1.5 rounded-lg bg-ink text-ink-contrast text-xs font-medium hover:bg-ink-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
             >
               {IS_STATIC_BUILD
                 ? 'Requires local server'
@@ -1444,7 +1444,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
         </div>
 
         {radarError && (
-          <div className="text-xs text-amber-900 bg-amber-50/70 border border-amber-200 rounded-lg px-4 py-2.5">
+          <div className="text-xs text-warn-ink bg-warn-bg border border-warn-border rounded-lg px-4 py-2.5">
             {radarError}
             {radarRateLimited && radarWaitSeconds > 0 ? ` (${formatWaitLabel(radarWaitSeconds)} remaining.)` : ''}
           </div>
@@ -1498,7 +1498,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
                                 </a>
                               )}
                               {cand.alreadyInRegistry && (
-                                <span className="text-[10px] font-mono text-emerald-700">in registry</span>
+                                <span className="text-[10px] font-mono text-good-ink">in registry</span>
                               )}
                             </div>
                             {cand.description && (
@@ -1516,8 +1516,8 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
                             <span
                               className={
                                 cand.liveness === 'ACTIVE'
-                                  ? 'text-emerald-700 font-medium'
-                                  : 'text-amber-700 font-medium'
+                                  ? 'text-good-ink font-medium'
+                                  : 'text-warn-ink font-medium'
                               }
                             >
                               {cand.liveness}
@@ -1532,7 +1532,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
                             >
                               {isCopied ? (
                                 <>
-                                  <Check className="w-3 h-3 text-emerald-700" aria-hidden="true" />
+                                  <Check className="w-3 h-3 text-good-ink" aria-hidden="true" />
                                   Copied
                                 </>
                               ) : (

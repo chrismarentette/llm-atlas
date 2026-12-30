@@ -46,6 +46,7 @@
 - **VRAM, KV-Cache &amp; Speed Lab** — Estimate 7-quant footprints, KV-cache precision (`FP16`/`FP8`/`Q8_0`/`Q4_0`), quality retention, prefill/TTFT, and decode tok/s across 11 hardware profiles + your own custom rigs.
 - **51-Engine Directory (`data/engines.json`)** — Open, MIT-licensed catalog of local and serving inference engines, from `llama.cpp` to niche community builds.
 - **Backup &amp; Restore** — Export or import all your custom presets, rigs, and curated list as a single JSON file.
+- **Light / Dark / System Theme** — Restrained editorial dark mode using tokenized CSS variables, with a persisted three-state header toggle (see [`docs/THEME.md`](./docs/THEME.md)).
 
 > *GitHub Pages and the single-file HTML run 100% locally in your browser with zero tracking. Live OpenRouter, Hugging Face, `config.json`, GitHub Releases, and the opt-in Engine Radar activate when running the local Node server.*
 

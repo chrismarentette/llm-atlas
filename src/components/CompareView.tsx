@@ -124,8 +124,8 @@ function ModelDiffColumn({
                 key={`${block.label}-${idx}`}
                 className="flex items-center justify-between gap-2 px-3 py-2 rounded-md border text-xs"
                 style={{
-                  backgroundColor: `${block.color}12`,
-                  borderColor: `${block.color}40`,
+                  backgroundColor: `color-mix(in srgb, ${block.color} 8%, transparent)`,
+                  borderColor: `color-mix(in srgb, ${block.color} 28%, transparent)`,
                 }}
               >
                 <span className="font-medium text-ink">{block.label}</span>
@@ -182,13 +182,13 @@ function ModelDiffColumn({
               title={`Backbone VRAM: ${mem.backboneVramGb} GB`}
             />
             <div
-              style={{ width: `${kvPct}%`, backgroundColor: '#1E3A8A' }}
+              style={{ width: `${kvPct}%`, backgroundColor: 'var(--color-lapis)' }}
               className="h-full"
               title={`KV Cache: ${mem.kvCacheGb} GB`}
             />
             {mem.engramRamGb > 0 && (
               <div
-                style={{ width: `${ddrPct}%`, backgroundColor: '#78716C' }}
+                style={{ width: `${ddrPct}%`, backgroundColor: 'var(--color-ink-muted)' }}
                 className="h-full"
                 title={`Host DDR Offload: ${mem.engramRamGb} GB`}
               />
@@ -338,7 +338,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
         <button
           type="button"
           onClick={onOpenCuratedManager}
-          className="px-4 py-2 rounded-lg bg-ink text-white text-xs font-medium hover:bg-stone-800 transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-lg bg-ink text-ink-contrast text-xs font-medium hover:bg-ink-hover transition-colors cursor-pointer"
         >
           Manage curated list
         </button>
@@ -551,7 +551,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-1.5 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-blue-950 transition-colors cursor-pointer whitespace-nowrap"
+                className="px-3.5 py-1.5 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-lapis-hover transition-colors cursor-pointer whitespace-nowrap"
               >
                 Save preset
               </button>
@@ -566,7 +566,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 Cancel
               </button>
               {presetError && (
-                <p className="w-full text-[11px] text-amber-800">{presetError}</p>
+                <p className="w-full text-[11px] text-warn-ink">{presetError}</p>
               )}
               <p className="w-full text-[11px] text-ink-muted">
                 Presets are stored locally in this browser and can be edited or removed anytime.
