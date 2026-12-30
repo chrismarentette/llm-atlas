@@ -1,6 +1,7 @@
 import { classifyModelDrafter } from '../data/drafters';
 import { ENGINE_CATALOG, getEngineById, HARDWARE_INDEX } from '../data/enginesAndHardware';
 import { KV_QUANT_PRESETS, QUANT_PRESETS, TECHNIQUES } from '../data/moeAtlas';
+import { getModelAccess, getModelModality, getModelProvenance } from './access';
 import type {
   CuratedModel,
   FormulaBreakdown,
@@ -9,6 +10,8 @@ import type {
   KvQuantId,
   KvTier,
   LiveCatalogPayload,
+  ModelAccess,
+  ModelModality,
   QuantEstimate,
   QuantId,
   UnifiedModelRow,
@@ -358,8 +361,11 @@ export function buildUnifiedCatalog(
     if (matchOr) usedOrIds.add(matchOr.id);
     if (matchHf) usedHfIds.add(matchHf.id);
 
-    const effectiveCtx = matchOr?.contextLength || contextLength;
-    const hasWeights = cm.openness !== 'closed-api' && cm.backboneB > 0;
+    const access = getModelAccess(cm);
+    const modality = getModelModality(cm);
+    const baseProvenance = getModelProvenance(cm);
+    const effectiveCtx = matchOr?.contextLength || cm.contextLength || contextLength;
+    const hasWeights = access !== 'closed-api' && cm.backboneB > 0;
     const est = hasWeights
       ? estimateQuantMemory(
           cm.backboneB,
@@ -402,6 +408,20 @@ export function buildUnifiedCatalog(
       trendingScore: matchHf?.trendingScore ?? null,
       formats: Array.from(formats),
       license: matchHf?.license ?? null,
+      licenseNote: matchHf?.license ?? cm.license ?? null,
+      provider: cm.provider ?? cm.org,
+      hosting: cm.hosting ?? null,
+      access,
+      modality,
+      provenance: {
+        weights: baseProvenance.weights,
+        context: matchOr?.contextLength ? 'live' : baseProvenance.context,
+        pricing:
+          matchOr?.blendedPricePerM != null || matchOr?.promptPricePerM != null
+            ? 'live'
+            : baseProvenance.pricing,
+        note: baseProvenance.note,
+      },
       curatedId: cm.id,
       openrouterUrl: matchOr?.url ?? null,
       huggingfaceUrl: matchHf?.url ?? null,
@@ -441,6 +461,9 @@ export function buildUnifiedCatalog(
             modelNameHint: o.name,
           })
         : null;
+    const hasOpenWeights = Boolean(matchingHf || o.inferredParamsB !== null || o.inferredActiveB !== null);
+    const access: ModelAccess = hasOpenWeights ? 'api-open' : 'closed-api';
+    const modality: ModelModality = /image|audio|video|multimodal/i.test(o.modality) ? 'multimodal' : 'text';
 
     rows.push({
       key: `or:${o.id}`,
@@ -472,6 +495,17 @@ export function buildUnifiedCatalog(
       trendingScore: matchingHf?.trendingScore ?? null,
       formats: matchingHf?.formats ?? [],
       license: matchingHf?.license ?? null,
+      licenseNote: matchingHf?.license ?? null,
+      provider: o.provider || null,
+      hosting: o.provider ? `${o.provider} via OpenRouter` : 'OpenRouter hosted API',
+      access,
+      modality,
+      provenance: {
+        weights: totalB !== null ? 'estimate' : 'unknown',
+        context: 'live',
+        pricing: 'live',
+        note: 'Live OpenRouter catalog snapshot; parameter counts inferred when available, otherwise undisclosed.',
+      },
       curatedId: null,
       openrouterUrl: o.url,
       huggingfaceUrl: matchingHf?.url ?? null,
@@ -531,6 +565,17 @@ export function buildUnifiedCatalog(
       trendingScore: h.trendingScore,
       formats: h.formats,
       license: h.license,
+      licenseNote: h.license,
+      provider: h.author || null,
+      hosting: 'Hugging Face / self-host open weights',
+      access: 'local-open',
+      modality: 'text',
+      provenance: {
+        weights: totalB !== null ? 'estimate' : 'unknown',
+        context: 'unknown',
+        pricing: 'n/a',
+        note: 'Live Hugging Face catalog snapshot; parameter counts inferred from model metadata when available.',
+      },
       curatedId: null,
       openrouterUrl: null,
       huggingfaceUrl: h.url,

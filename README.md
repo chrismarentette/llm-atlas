@@ -39,6 +39,7 @@
 
 ## What You Can Do Inside
 
+- **Master View** — Unified local-open, API-open, and closed-cloud catalog with facets for access (Local/Open/Closed), family, weight class/modality, collapsible access sections, row drill-down, and field-level provenance markers. Merges curated entries with live snapshot rows instead of siloing them.
 - **Architecture Map** — Explore sparse MoEs, dense, hybrid linear/SSM, and API models visually. Edit or replace the curated list anytime.
 - **Peer Compare** — Side-by-side comparisons grouped by true weight class, with custom browser-saved presets.
 - **Convergence &amp; Drafters Matrix** — Compare architectural traits plus **MTP, DFlash/DFlash2, DSpark, EAGLE-3, Medusa**, draft models, and N-gram lookup.

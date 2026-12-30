@@ -5,6 +5,7 @@ import { CuratedListDrawer } from './components/CuratedListDrawer';
 import { EnginesAndHardware } from './components/EnginesAndHardware';
 import { LiveTopLists } from './components/LiveTopLists';
 import { LineagesView } from './components/LineagesView';
+import { MasterCatalogView } from './components/MasterCatalogView';
 import { SimilarityMatrix } from './components/SimilarityMatrix';
 import { SparsityMap } from './components/SparsityMap';
 import { ThemeToggle } from './components/ThemeToggle';
@@ -26,6 +27,7 @@ import type {
 } from './types/atlas';
 
 const NAV_ITEMS: Array<{ id: AtlasTab; label: string }> = [
+  { id: 'catalog', label: 'Master View' },
   { id: 'map', label: 'Architecture Map' },
   { id: 'compare', label: 'Compare' },
   { id: 'matrix', label: 'Matrix' },
@@ -209,7 +211,7 @@ export default function App() {
   const initialPrefs = loadPrefs();
   const [curatedModels, setCuratedModels] = useState<CuratedModel[]>(loadCuratedModels);
   const [isCuratedDrawerOpen, setIsCuratedDrawerOpen] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<AtlasTab>('map');
+  const [activeTab, setActiveTab] = useState<AtlasTab>('catalog');
   const [selectedModelId, setSelectedModelId] = useState<string>(() => {
     const initial = loadCuratedModels();
     return initial.find((m) => m.id === 'deepseek-v41-flash')?.id ?? initial[0]?.id ?? '';
@@ -595,6 +597,18 @@ export default function App() {
         techNotes: {},
         nativeFormat: row.formats[0] ?? (isClosedApi ? 'API only' : 'Safetensors'),
         openness: isClosedApi ? 'closed-api' : 'open-weight',
+        access: row.access,
+        license: row.licenseNote ?? undefined,
+        provider: row.provider ?? row.family,
+        hosting: row.hosting ?? undefined,
+        modality: row.modality,
+        contextLength: row.contextLength ?? undefined,
+        provenance: {
+          weights: row.provenance.weights,
+          context: row.provenance.context,
+          pricing: row.provenance.pricing,
+          note: row.provenance.note ?? 'Promoted from live catalog row.',
+        },
         architectureType: archType,
         isUserAdded: true,
       };
@@ -712,6 +726,12 @@ export default function App() {
   };
 
   const chapterHeading: Record<AtlasTab, { kicker: string; title: string; subtitle: string }> = {
+    catalog: {
+      kicker: `Chapter 00 · Unified Master View · Local-Open, API-Open & Closed Cloud`,
+      title: 'Unified Local / Open / Closed Model Atlas',
+      subtitle:
+        'Facet curated baselines and live snapshot rows together by access (Local, Open, Closed), family, weight class, and modality — with field-level provenance and honest unknown/estimate markers.',
+    },
     map: {
       kicker: `Chapter 01 · ${curatedModels.length} Curated Models · Open-Weight, Sparse, Dense & API`,
       title: 'Inference & Model Atlas',
@@ -760,7 +780,7 @@ export default function App() {
           {/* Zone 1: Single-line brand wordmark */}
           <button
             type="button"
-            onClick={() => setActiveTab('map')}
+            onClick={() => setActiveTab('catalog')}
             className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-ink whitespace-nowrap shrink-0 cursor-pointer"
           >
             Inference &amp; Model Atlas
@@ -905,6 +925,24 @@ export default function App() {
         </div>
 
         {/* Active View */}
+        {activeTab === 'catalog' && (
+          <MasterCatalogView
+            curatedModels={curatedModels}
+            liveData={liveData}
+            isLoadingLive={isSyncing}
+            onOpenCuratedManager={() => setIsCuratedDrawerOpen(true)}
+            onCompareModel={handleCompareModelWithPeer}
+            quantId={quantId}
+            contextLength={contextLength}
+            hardwareId={hardwareId}
+            engineId={engineId}
+            enableSpeculative={enableSpeculative}
+            customEngineMultipliers={customEngineMultipliers}
+            customHwUtil={customHwUtil}
+            customHardwareProfiles={customHardwareProfiles}
+          />
+        )}
+
         {activeTab === 'map' && (
           <SparsityMap
             curatedModels={curatedModels}

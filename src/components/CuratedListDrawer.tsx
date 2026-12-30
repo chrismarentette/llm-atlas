@@ -6,10 +6,12 @@ import type {
   CuratedModel,
   FamilyKey,
   KvTier,
+  ModelAccess,
   ModelOpenness,
   TechniqueId,
   WeightClassId,
 } from '../types/atlas';
+import { ACCESS_LABELS, getModelAccess } from '../utils/access';
 
 export const OPENNESS_LABELS: Record<ModelOpenness, string> = {
   'open-weight': 'Open Weight',
@@ -89,6 +91,7 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
   const [org, setOrg] = useState('');
   const [family, setFamily] = useState<FamilyKey>('qwen');
   const [openness, setOpenness] = useState<ModelOpenness>('open-weight');
+  const [access, setAccess] = useState<ModelAccess>('local-open');
   const [archType, setArchType] = useState<ArchitectureType>('moe');
   const [weightClass, setWeightClass] = useState<WeightClassId>('compact');
   const [totalB, setTotalB] = useState<number>(32);
@@ -105,7 +108,7 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
     return curatedModels.filter((m) => {
       if (opennessFilter !== 'all' && getModelOpenness(m) !== opennessFilter) return false;
       if (q) {
-        const hay = `${m.name} ${m.shortName} ${m.org} ${m.familyLabel} ${getModelArchType(m)} ${getModelOpenness(m)}`.toLowerCase();
+        const hay = `${m.name} ${m.shortName} ${m.org} ${m.familyLabel} ${getModelArchType(m)} ${getModelOpenness(m)} ${ACCESS_LABELS[getModelAccess(m)]}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -126,6 +129,7 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
     setOrg('');
     setFamily('qwen');
     setOpenness('open-weight');
+    setAccess('local-open');
     setArchType('moe');
     setWeightClass('compact');
     setTotalB(32);
@@ -147,7 +151,12 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
       return;
     }
 
-    const isClosed = openness === 'closed-api';
+    const isClosed = access === 'closed-api';
+    const effectiveOpenness: ModelOpenness = isClosed
+      ? 'closed-api'
+      : openness === 'closed-api'
+      ? 'open-weight'
+      : openness;
     const safeTotal = isClosed ? 0 : Math.max(0.5, Number(totalB) || 1);
     const safeEngram = isClosed ? 0 : Math.max(0, Math.min(safeTotal, Number(engramB) || 0));
     const safeBackbone = isClosed ? 0 : Math.max(0.5, Number((safeTotal - safeEngram).toFixed(1)));
@@ -162,7 +171,7 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
     const shortName = cleanName.length > 20 ? `${cleanName.slice(0, 19)}…` : cleanName;
     const isLooped = archType === 'looped' || tech.looped > 0;
     const tags: string[] = [];
-    if (openness === 'closed-api') tags.push('closed');
+    if (isClosed) tags.push('closed');
     if (archType === 'dense') tags.push('dense');
     if (safeEngram > 0) tags.push('engram');
     if (isLooped) tags.push('looped');
@@ -195,7 +204,7 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
       matchKeywords: [cleanName.toLowerCase()],
       summary:
         summary.trim() ||
-        `${OPENNESS_LABELS[openness]} ${ARCH_TYPE_LABELS[archType]} entry added to your personal atlas.`,
+        `${ACCESS_LABELS[access]} (${OPENNESS_LABELS[effectiveOpenness]}) ${ARCH_TYPE_LABELS[archType]} entry added to your personal atlas.`,
       experts: {
         total: archType === 'dense' || isClosed ? 1 : 64,
         activeRouted: archType === 'dense' || isClosed ? 1 : 4,
@@ -221,7 +230,15 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
       tech,
       techNotes: {},
       nativeFormat: isClosed ? 'API only' : nativeFormat.trim() || 'GGUF',
-      openness,
+      openness: effectiveOpenness,
+      access,
+      modality: archType === 'multimodal' ? 'multimodal' : 'text',
+      provenance: {
+        weights: isClosed ? 'unknown' : 'curated',
+        context: 'n/a',
+        pricing: 'n/a',
+        note: 'User-added curated entry; verify specs against upstream sources.',
+      },
       architectureType: archType,
       isUserAdded: true,
     };
@@ -386,15 +403,43 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div>
+                <label htmlFor="cm-access" className="block text-[11px] text-ink-muted mb-1">
+                  Access Axis
+                </label>
+                <select
+                  id="cm-access"
+                  value={access}
+                  onChange={(e) => {
+                    const next = e.target.value as ModelAccess;
+                    setAccess(next);
+                    if (next === 'closed-api') {
+                      setOpenness('closed-api');
+                    } else if (openness === 'closed-api') {
+                      setOpenness('open-weight');
+                    }
+                  }}
+                  className="w-full bg-surface border border-border-hairline rounded-lg px-2 py-1.5 text-xs text-ink focus:border-lapis focus:outline-none"
+                >
+                  <option value="local-open">Local-open (self-hostable)</option>
+                  <option value="api-open">API-open (open weights via API)</option>
+                  <option value="closed-api">Closed API (proprietary cloud)</option>
+                </select>
+              </div>
               <div>
                 <label htmlFor="cm-openness" className="block text-[11px] text-ink-muted mb-1">
-                  Access / Weights
+                  Weights / Openness (legacy)
                 </label>
                 <select
                   id="cm-openness"
                   value={openness}
-                  onChange={(e) => setOpenness(e.target.value as ModelOpenness)}
+                  onChange={(e) => {
+                    const next = e.target.value as ModelOpenness;
+                    setOpenness(next);
+                    if (next === 'closed-api') setAccess('closed-api');
+                    else if (access === 'closed-api') setAccess('local-open');
+                  }}
                   className="w-full bg-surface border border-border-hairline rounded-lg px-2 py-1.5 text-xs text-ink focus:border-lapis focus:outline-none"
                 >
                   <option value="open-weight">Open Weight</option>
@@ -658,6 +703,7 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
           <div className="divide-y divide-border-hairline border border-border-hairline rounded-xl overflow-hidden">
             {filteredModels.map((m) => {
               const op = getModelOpenness(m);
+              const ac = getModelAccess(m);
               const at = getModelArchType(m);
               return (
                 <div key={m.id} className="px-4 py-3 flex items-center justify-between gap-3 bg-surface hover:bg-canvas/70 transition-colors">
@@ -671,7 +717,7 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
                     <div className="text-[11px] text-ink-muted mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                       <span>{m.org}</span>
                       <span aria-hidden="true">·</span>
-                      <span>{OPENNESS_LABELS[op]}</span>
+                      <span>{ACCESS_LABELS[ac]} · {OPENNESS_LABELS[op]}</span>
                       <span aria-hidden="true">·</span>
                       <span>{ARCH_TYPE_LABELS[at]}</span>
                       <span aria-hidden="true">·</span>
