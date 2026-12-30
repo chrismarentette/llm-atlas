@@ -14,6 +14,17 @@ We use plain three-number versioning (`MAJOR.MINOR.PATCH`) so updates stay predi
 
 ---
 
+## [1.4.0] — 2026-12-30
+
+Hardware preset builder, compatibility checks & collapsible UI polish.
+
+### Highlights
+- Added hardware spec table (33 AI Studio profiles + RTX 4060 8 GB node1 profile = 34 profiles), exact DDR bandwidth formula, 1x–8x multi-GPU scaling, and six starter hardware presets with inline edit/restore.
+- Added lightweight engine↔hardware backend-overlap compatibility checker (compatible / cpu-only / incompatible / unknown; `strix-halo` -> `rocm`/`vulkan`, `ada`/`blackwell` -> `cuda`) with recommended-engine filtering, calculator compatibility grouping, warning on incompatible engine switch, and "Compatible w/ <hw>" filter.
+- Added HardwarePresetForm + searchable HardwareSpecLookupTable; custom presets save only compatible recommended engines.
+- Added collapsible detail/UX polish across ProgressiveDisclosure, Engines & Hardware, Live Top Lists, Compare, Sparsity Map, and compact sticky app header with quiet fresh-data info popover (live feed vs specs-reviewed, UTC stamps).
+- Corrected node1 hardware reference: RTX 4060 (8 GB, 272 GB/s GDDR6 128-bit) + DDR5-5600 dual-channel (89.6 GB/s theoretical); node2 Strix Halo 128 GB LPDDR5X-8000 256-bit 256 GB/s UMA confirmed.
+
 ## [1.3.0] — 2026-12-30
 
 UX, navigation, flow diagrams & monochrome iconography.
