@@ -15,7 +15,11 @@
     "clean": "rm -rf dist dist-single server.js",
     "lint": "tsc --noEmit",
     "fetch:live": "tsx scripts/fetch-live-catalog.ts",
-    "veracity:check": "node scripts/veracity-spotcheck.mjs"
+    "veracity:check": "node scripts/veracity-spotcheck.mjs",
+    "veracity:check:network": "node scripts/veracity-spotcheck.mjs --network",
+    "veracity:help": "node scripts/veracity-spotcheck.mjs --help",
+    "test": "node --test tests/",
+    "test:veracity": "node --test tests/veracity-spotcheck.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
