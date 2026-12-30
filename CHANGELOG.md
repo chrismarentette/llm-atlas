@@ -14,6 +14,14 @@ We use plain three-number versioning (`MAJOR.MINOR.PATCH`) so updates stay predi
 
 ---
 
+## [1.2.0] — 2026-12-30
+
+Model origin and derivation tracking.
+
+### Highlights
+- Added model origin/derivation taxonomy (`original`, `joint-collab`, same-maker-derived, cross-maker-derivative, quant-repack, unknown) with audited curated entries, lineage notes, and inferred/multi-model-bundle markers.
+- Extracts upstream ancestry from Hugging Face `base_model` tags/card data and OpenRouter model hints, plus a verified rebranded-derivative registry (Ornith, Edge0, Qwen3.8-27B derivatives); propagated through quant math, plain-language hints, badges, Base lines, origin filter/search, and catalog/lineage/compare views.
+
 ## [1.1.3] — 2026-12-30
 
 Engine registry addition.
