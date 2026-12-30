@@ -14,6 +14,19 @@ We use plain three-number versioning (`MAJOR.MINOR.PATCH`) so updates stay predi
 
 ---
 
+## [1.1.0] — 2026-12-30
+
+Significant UX and automation addition (minor bump).
+
+### Highlights
+- **Weekly live snapshot + veracity provenance:** GitHub Pages now bakes a weekly OpenRouter/Hugging Face snapshot (Sundays 06:17 UTC), with visible snapshot-fetched and Last-veracity-checked timestamps; static/offline editions load the snapshot read-only with curated fallback.
+- **Rotating veracity spot-check:** deterministic L1-3 entry rotation over engines/models with bounded optional network checks, cursor/history in `data/veracity.json`, and local process docs (`docs/VERACITY.md`).
+- **Unified Local/Open/Closed Master View:** access metadata (`local-open`, `api-open`, `closed-api`), conservative closed/cloud reference entries with provenance markers, facet filters and drill-down sections.
+- **Evergreen preset design:** preset archetype/role metadata, review freshness checks, stale warnings, and advisory weekly candidate-swap report.
+- **Progressive disclosure & light hints:** plain-language glossary hints, More Detail/collapse, expert toggle, why-compared captions, and a 4-step start-here path.
+- **Quiet dark theme:** Light/Dark/System toggle persisted locally, tokenized dark palette, readable status/chart colors.
+- **Engine submission automation:** approved engine-submission issue forms become validated draft PRs (maintainer label gate, least-privilege token, UNVERIFIED only, no auto-merge) plus PR hygiene checks/CODEOWNERS.
+
 ## [1.0.0] — 2026-12-30
 
 Initial public open-source release under the **MIT License**.
