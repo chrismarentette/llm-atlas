@@ -98,7 +98,7 @@ export const SimilarityMatrix: React.FC<SimilarityMatrixProps> = ({
         <button
           type="button"
           onClick={onOpenCuratedManager}
-          className="px-4 py-2 rounded-lg bg-ink text-white text-xs font-medium hover:bg-stone-800 transition-colors cursor-pointer"
+          className="px-4 py-2 rounded-lg bg-ink text-ink-contrast text-xs font-medium hover:bg-ink-hover transition-colors cursor-pointer"
         >
           Manage curated list
         </button>
@@ -258,7 +258,7 @@ export const SimilarityMatrix: React.FC<SimilarityMatrixProps> = ({
                           className="h-full rounded-full"
                           style={{
                             width: `${pct}%`,
-                            backgroundColor: isSel ? '#1E3A8A' : '#57534E',
+                            backgroundColor: isSel ? 'var(--color-lapis)' : 'var(--color-ink-secondary)',
                           }}
                         />
                       </div>

@@ -5,6 +5,7 @@
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
+  /* Semantic editorial palette — light (default) */
   --color-canvas: #fbf9f5;
   --color-surface: #ffffff;
   --color-surface-muted: #f4f0e8;
@@ -15,6 +16,163 @@
   --color-ink-muted: #78716c;
   --color-lapis: #1e3a8a;
   --color-lapis-soft: #eef2ff;
+  --color-lapis-hover: #1e40af;
+  --color-focus: #1e3a8a;
+  --color-ink-hover: #292524;
+  --color-ink-contrast: #ffffff;
+
+  /* Status tokens (warn / good / bad) */
+  --color-warn-bg: #fffbeb;
+  --color-warn-border: #fde68a;
+  --color-warn-ink: #78350f;
+  --color-warn-ink-strong: #451a03;
+  --color-good-bg: #ecfdf5;
+  --color-good-border: #a7f3d0;
+  --color-good-ink: #047857;
+  --color-bad-bg: #fff1f2;
+  --color-bad-border: #fecdd3;
+  --color-bad-ink: #be123c;
+  --color-bad-ink-strong: #881337;
+}
+
+/* Quiet editorial dark theme — warm charcoal paper, restrained status hues */
+html[data-theme='dark'] {
+  --color-canvas: #141311;
+  --color-surface: #1c1a17;
+  --color-surface-muted: #25221e;
+  --color-border-hairline: #332f2a;
+  --color-border-strong: #4a443d;
+  --color-ink: #ece8e1;
+  --color-ink-secondary: #c4bdb2;
+  --color-ink-muted: #9a9287;
+  --color-lapis: #3f5fe0;
+  --color-lapis-soft: #1e2848;
+  --color-lapis-hover: #5472e8;
+  --color-focus: #a5bcff;
+  --color-ink-hover: #d6d0c6;
+  --color-ink-contrast: #141311;
+
+  --color-warn-bg: #2a2112;
+  --color-warn-border: #5c4517;
+  --color-warn-ink: #f2d29b;
+  --color-warn-ink-strong: #ffe9c7;
+  --color-good-bg: #12271f;
+  --color-good-border: #24543f;
+  --color-good-ink: #74d6b4;
+  --color-bad-bg: #2d1618;
+  --color-bad-border: #5e282e;
+  --color-bad-ink: #f4a6a6;
+  --color-bad-ink-strong: #ffd0d0;
+
+  /* Family / chart palette (used via inline styles + SVG) */
+  --atlas-family-qwen-ink: #67c6de;
+  --atlas-family-qwen-soft: rgba(103, 198, 222, 0.12);
+  --atlas-family-qwen-border: rgba(103, 198, 222, 0.42);
+  --atlas-family-deepseek-ink: #5fd3a8;
+  --atlas-family-deepseek-soft: rgba(95, 211, 168, 0.12);
+  --atlas-family-deepseek-border: rgba(95, 211, 168, 0.42);
+  --atlas-family-mistral-ink: #f59e6b;
+  --atlas-family-mistral-soft: rgba(245, 158, 107, 0.12);
+  --atlas-family-mistral-border: rgba(245, 158, 107, 0.42);
+  --atlas-family-tencent-ink: #b8a0ff;
+  --atlas-family-tencent-soft: rgba(184, 160, 255, 0.12);
+  --atlas-family-tencent-border: rgba(184, 160, 255, 0.42);
+  --atlas-family-inkling-ink: #f28cb8;
+  --atlas-family-inkling-soft: rgba(242, 140, 184, 0.12);
+  --atlas-family-inkling-border: rgba(242, 140, 184, 0.42);
+  --atlas-family-amber-ink: #e8b04a;
+  --atlas-family-amber-soft: rgba(232, 176, 74, 0.12);
+  --atlas-family-amber-border: rgba(232, 176, 74, 0.42);
+
+  --atlas-band-compact: rgba(242, 140, 184, 0.06);
+  --atlas-band-mid-flash: rgba(103, 198, 222, 0.06);
+  --atlas-band-heavy-engram: rgba(95, 211, 168, 0.06);
+  --atlas-band-frontier: rgba(232, 176, 74, 0.055);
+
+  --atlas-grid-color: rgba(236, 232, 225, 0.035);
+}
+
+/* No-JS / pre-hydration fallback when the OS prefers dark and no explicit choice exists */
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    --color-canvas: #141311;
+    --color-surface: #1c1a17;
+    --color-surface-muted: #25221e;
+    --color-border-hairline: #332f2a;
+    --color-border-strong: #4a443d;
+    --color-ink: #ece8e1;
+    --color-ink-secondary: #c4bdb2;
+    --color-ink-muted: #9a9287;
+    --color-lapis: #3f5fe0;
+    --color-lapis-soft: #1e2848;
+    --color-lapis-hover: #5472e8;
+    --color-focus: #a5bcff;
+    --color-ink-hover: #d6d0c6;
+    --color-ink-contrast: #141311;
+    --color-warn-bg: #2a2112;
+    --color-warn-border: #5c4517;
+    --color-warn-ink: #f2d29b;
+    --color-warn-ink-strong: #ffe9c7;
+    --color-good-bg: #12271f;
+    --color-good-border: #24543f;
+    --color-good-ink: #74d6b4;
+    --color-bad-bg: #2d1618;
+    --color-bad-border: #5e282e;
+    --color-bad-ink: #f4a6a6;
+    --color-bad-ink-strong: #ffd0d0;
+    --atlas-family-qwen-ink: #67c6de;
+    --atlas-family-qwen-soft: rgba(103, 198, 222, 0.12);
+    --atlas-family-qwen-border: rgba(103, 198, 222, 0.42);
+    --atlas-family-deepseek-ink: #5fd3a8;
+    --atlas-family-deepseek-soft: rgba(95, 211, 168, 0.12);
+    --atlas-family-deepseek-border: rgba(95, 211, 168, 0.42);
+    --atlas-family-mistral-ink: #f59e6b;
+    --atlas-family-mistral-soft: rgba(245, 158, 107, 0.12);
+    --atlas-family-mistral-border: rgba(245, 158, 107, 0.42);
+    --atlas-family-tencent-ink: #b8a0ff;
+    --atlas-family-tencent-soft: rgba(184, 160, 255, 0.12);
+    --atlas-family-tencent-border: rgba(184, 160, 255, 0.42);
+    --atlas-family-inkling-ink: #f28cb8;
+    --atlas-family-inkling-soft: rgba(242, 140, 184, 0.12);
+    --atlas-family-inkling-border: rgba(242, 140, 184, 0.42);
+    --atlas-family-amber-ink: #e8b04a;
+    --atlas-family-amber-soft: rgba(232, 176, 74, 0.12);
+    --atlas-family-amber-border: rgba(232, 176, 74, 0.42);
+    --atlas-band-compact: rgba(242, 140, 184, 0.06);
+    --atlas-band-mid-flash: rgba(103, 198, 222, 0.06);
+    --atlas-band-heavy-engram: rgba(95, 211, 168, 0.06);
+    --atlas-band-frontier: rgba(232, 176, 74, 0.055);
+    --atlas-grid-color: rgba(236, 232, 225, 0.035);
+  }
+}
+
+:root {
+  /* Family palette — light (default) */
+  --atlas-family-qwen-ink: #0e7490;
+  --atlas-family-qwen-soft: rgba(14, 116, 144, 0.08);
+  --atlas-family-qwen-border: rgba(14, 116, 144, 0.3);
+  --atlas-family-deepseek-ink: #047857;
+  --atlas-family-deepseek-soft: rgba(4, 120, 87, 0.08);
+  --atlas-family-deepseek-border: rgba(4, 120, 87, 0.3);
+  --atlas-family-mistral-ink: #c2410c;
+  --atlas-family-mistral-soft: rgba(194, 65, 12, 0.08);
+  --atlas-family-mistral-border: rgba(194, 65, 12, 0.3);
+  --atlas-family-tencent-ink: #6d28d9;
+  --atlas-family-tencent-soft: rgba(109, 40, 217, 0.08);
+  --atlas-family-tencent-border: rgba(109, 40, 217, 0.3);
+  --atlas-family-inkling-ink: #be185d;
+  --atlas-family-inkling-soft: rgba(190, 24, 93, 0.08);
+  --atlas-family-inkling-border: rgba(190, 24, 93, 0.3);
+  --atlas-family-amber-ink: #b45309;
+  --atlas-family-amber-soft: rgba(180, 83, 9, 0.08);
+  --atlas-family-amber-border: rgba(180, 83, 9, 0.3);
+
+  --atlas-band-compact: rgba(190, 24, 93, 0.032);
+  --atlas-band-mid-flash: rgba(14, 116, 144, 0.035);
+  --atlas-band-heavy-engram: rgba(4, 120, 87, 0.032);
+  --atlas-band-frontier: rgba(180, 83, 9, 0.028);
+
+  --atlas-grid-color: rgba(28, 25, 23, 0.03);
 }
 
 @layer base {
@@ -39,7 +197,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-lapis);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 }
@@ -50,9 +208,18 @@
 
 .atlas-grid-subtle {
   background-image:
-    linear-gradient(to right, rgba(28, 25, 23, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(28, 25, 23, 0.03) 1px, transparent 1px);
+    linear-gradient(to right, var(--atlas-grid-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--atlas-grid-color) 1px, transparent 1px);
   background-size: 32px 32px;
+}
+
+/* Inline lineage accent colors (data-driven hex) lifted for dark-surface contrast */
+.atlas-accent-text {
+  color: var(--accent-color);
+}
+
+html[data-theme='dark'] .atlas-accent-text {
+  color: color-mix(in oklab, var(--accent-color) 55%, #ffffff);
 }
 
 @media (prefers-reduced-motion: reduce) {

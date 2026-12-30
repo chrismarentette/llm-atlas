@@ -27,16 +27,16 @@ interface DraftersMatrixProps {
 }
 
 const SUPPORT_CLASS: Record<string, string> = {
-  Native: 'text-emerald-800 font-medium',
-  'Partial / PR': 'text-amber-800',
+  Native: 'text-good-ink font-medium',
+  'Partial / PR': 'text-warn-ink',
   Planned: 'text-ink-muted',
   No: 'text-ink-muted/70',
 };
 
 const CHECK_STATUS_CLASS: Record<'ALIGNED' | 'ADJUSTED' | 'VOLATILE', string> = {
-  ALIGNED: 'text-emerald-800',
+  ALIGNED: 'text-good-ink',
   ADJUSTED: 'text-lapis',
-  VOLATILE: 'text-amber-800',
+  VOLATILE: 'text-warn-ink',
 };
 
 export const DraftersMatrix: React.FC<DraftersMatrixProps> = ({
@@ -348,9 +348,9 @@ export const DraftersMatrix: React.FC<DraftersMatrixProps> = ({
                     {specTps === null ? (
                       <span className="text-ink-muted">API</span>
                     ) : effectiveMult > 1.0 ? (
-                      <span className="text-emerald-800 font-semibold">{effectiveMult.toFixed(2)}×</span>
+                      <span className="text-good-ink font-semibold">{effectiveMult.toFixed(2)}×</span>
                     ) : model.hasDrafter && !engineSupportsSpec && workload !== 'high-batch' ? (
-                      <span className="text-amber-800">1.00× (eng off)</span>
+                      <span className="text-warn-ink">1.00× (eng off)</span>
                     ) : (
                       <span className="text-ink-muted">1.00×</span>
                     )}

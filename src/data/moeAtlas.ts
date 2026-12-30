@@ -10,43 +10,43 @@ import type {
 } from '../types/atlas';
 export { HARDWARE_INDEX as HARDWARE_TARGETS } from './enginesAndHardware';
 
-// Print-calibrated editorial palette with WCAG AA contrast on warm alabaster paper (#FBF9F5)
+// Print-calibrated editorial palette; theme-aware via CSS variables (see src/index.css)
 export const FAMILIES: Record<FamilyKey, FamilyStyle> = {
   qwen: {
     name: 'Qwen',
-    ink: '#0E7490',
-    softBg: 'rgba(14, 116, 144, 0.08)',
-    border: 'rgba(14, 116, 144, 0.30)',
+    ink: 'var(--atlas-family-qwen-ink)',
+    softBg: 'var(--atlas-family-qwen-soft)',
+    border: 'var(--atlas-family-qwen-border)',
   },
   deepseek: {
     name: 'DeepSeek',
-    ink: '#047857',
-    softBg: 'rgba(4, 120, 87, 0.08)',
-    border: 'rgba(4, 120, 87, 0.30)',
+    ink: 'var(--atlas-family-deepseek-ink)',
+    softBg: 'var(--atlas-family-deepseek-soft)',
+    border: 'var(--atlas-family-deepseek-border)',
   },
   mistral: {
     name: 'Mistral',
-    ink: '#C2410C',
-    softBg: 'rgba(194, 65, 12, 0.08)',
-    border: 'rgba(194, 65, 12, 0.30)',
+    ink: 'var(--atlas-family-mistral-ink)',
+    softBg: 'var(--atlas-family-mistral-soft)',
+    border: 'var(--atlas-family-mistral-border)',
   },
   tencent: {
     name: 'Tencent Hy4',
-    ink: '#6D28D9',
-    softBg: 'rgba(109, 40, 217, 0.08)',
-    border: 'rgba(109, 40, 217, 0.30)',
+    ink: 'var(--atlas-family-tencent-ink)',
+    softBg: 'var(--atlas-family-tencent-soft)',
+    border: 'var(--atlas-family-tencent-border)',
   },
   inkling: {
     name: 'Inkling / Looped',
-    ink: '#BE185D',
-    softBg: 'rgba(190, 24, 93, 0.08)',
-    border: 'rgba(190, 24, 93, 0.30)',
+    ink: 'var(--atlas-family-inkling-ink)',
+    softBg: 'var(--atlas-family-inkling-soft)',
+    border: 'var(--atlas-family-inkling-border)',
   },
   amber: {
     name: 'Kimi / GLM / NVIDIA',
-    ink: '#B45309',
-    softBg: 'rgba(180, 83, 9, 0.08)',
-    border: 'rgba(180, 83, 9, 0.30)',
+    ink: 'var(--atlas-family-amber-ink)',
+    softBg: 'var(--atlas-family-amber-soft)',
+    border: 'var(--atlas-family-amber-border)',
   },
 };
 

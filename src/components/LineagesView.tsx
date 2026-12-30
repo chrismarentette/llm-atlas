@@ -29,7 +29,7 @@ export const LineagesView: React.FC<LineagesViewProps> = ({ onOpenCompare }) => 
               onClick={() => setSelectedFamily(fam.id)}
               className={`px-3.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer whitespace-nowrap ${
                 active
-                  ? 'bg-ink text-white font-semibold'
+                  ? 'bg-ink text-ink-contrast font-semibold'
                   : 'bg-surface border border-border-hairline text-ink-secondary hover:text-ink'
               }`}
             >
@@ -51,7 +51,7 @@ export const LineagesView: React.FC<LineagesViewProps> = ({ onOpenCompare }) => 
         <button
           type="button"
           onClick={() => onOpenCompare(lineage.featuredCompareId)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-blue-950 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-lapis-hover transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           {lineage.featuredCompareLabel}
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -71,7 +71,10 @@ export const LineagesView: React.FC<LineagesViewProps> = ({ onOpenCompare }) => 
           >
             <div className="space-y-3.5">
               <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-border-hairline">
-                <span className="font-mono text-xs font-semibold tabular-nums" style={{ color: s.accent }}>
+                <span
+                  className="font-mono text-xs font-semibold tabular-nums atlas-accent-text"
+                  style={{ '--accent-color': s.accent } as React.CSSProperties}
+                >
                   {s.stage}
                 </span>
                 <span className="text-[11px] text-ink-muted text-right">{s.badge}</span>
