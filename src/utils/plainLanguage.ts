@@ -45,6 +45,6 @@ export function getModelOneLiner(model: CuratedModel): string {
 export const BADGE_TONES: Record<PlainBadge['tone'], string> = {
   neutral: 'bg-surface-muted text-ink-secondary border-border-hairline',
   lapis: 'bg-lapis-soft text-lapis border-lapis/20',
-  emerald: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  amber: 'bg-amber-50 text-amber-900 border-amber-200',
+  emerald: 'bg-good-bg text-good-ink border-good-border',
+  amber: 'bg-warn-bg text-warn-ink-strong border-warn-border',
 };

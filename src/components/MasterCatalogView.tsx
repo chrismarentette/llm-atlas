@@ -88,10 +88,10 @@ function ProvenanceBadge({
 function AccessBadge({ access }: { access: ModelAccess }) {
   const tone =
     access === 'local-open'
-      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+      ? 'bg-good-bg text-good-ink border-good-border'
       : access === 'api-open'
-      ? 'bg-sky-50 text-sky-800 border-sky-200'
-      : 'bg-stone-100 text-stone-700 border-border-hairline';
+      ? 'bg-info-bg text-info-ink border-info-border'
+      : 'bg-surface-muted text-ink-secondary border-border-hairline';
   return (
     <span
       title={ACCESS_DESCRIPTIONS[access]}
@@ -681,7 +681,7 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
                                               e.stopPropagation();
                                               onCompareModel(row.curatedId!);
                                             }}
-                                            className="px-3 py-1.5 rounded-lg bg-ink text-white text-xs font-medium hover:bg-stone-800 transition-colors cursor-pointer"
+                                            className="px-3 py-1.5 rounded-lg bg-ink text-ink-contrast text-xs font-medium hover:bg-ink-hover transition-colors cursor-pointer"
                                           >
                                             Inspect / compare curated entry
                                           </button>

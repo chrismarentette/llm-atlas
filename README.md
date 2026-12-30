@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="./LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-0F172A?style=flat-square" /></a>
-  <img alt="Version 1.1.0" src="https://img.shields.io/badge/Version-1.1.0-1E3A8A?style=flat-square" />
+  <img alt="Version 1.1.1" src="https://img.shields.io/badge/Version-1.1.1-1E3A8A?style=flat-square" />
   <img alt="51 Engines" src="https://img.shields.io/badge/Engines-51%20Listed-047857?style=flat-square" />
   <img alt="Single HTML Ready" src="https://img.shields.io/badge/Offline-Single%20HTML-B45309?style=flat-square" />
 </p>
@@ -122,7 +122,7 @@ The GitHub Pages site is a **static snapshot** that refreshes automatically **we
 
 - **[Code of Conduct &amp; Data Ethics](./CODE_OF_CONDUCT.md)** — Public sources only, honest estimates vs. measured numbers, credit original repos, and no hidden telemetry.
 - **[Security Policy](./SECURITY.md)** — No remote code execution, no client secrets, private vulnerability reporting.
-- **[Changelog &amp; Versioning](./CHANGELOG.md)** — Simple `MAJOR.MINOR.PATCH` guide (currently `v1.1.0`).
+- **[Changelog &amp; Versioning](./CHANGELOG.md)** — Simple `MAJOR.MINOR.PATCH` guide (currently `v1.1.1`).
 - **[MIT License](./LICENSE)** — Free to use, share, and modify with attribution.
 
 </details>

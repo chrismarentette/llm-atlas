@@ -14,6 +14,14 @@ We use plain three-number versioning (`MAJOR.MINOR.PATCH`) so updates stay predi
 
 ---
 
+## [1.1.1] — 2026-12-30
+
+Dark-mode contrast patch.
+
+### Fixes
+- Reworked provenance/access/plain-language pills and stale-preset warning badges onto tokenized status/info/neutral CSS variables so they no longer stay on light-mode backgrounds in dark theme.
+- Added tokenized dark variants for closed-cloud family accents (Claude/GPT/Gemini/Grok) and fixed primary-action button contrast (`text-ink-contrast`/hover token).
+
 ## [1.1.0] — 2026-12-30
 
 Significant UX and automation addition (minor bump).

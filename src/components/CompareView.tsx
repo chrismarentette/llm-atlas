@@ -511,7 +511,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                         isCurrent
                           ? 'bg-lapis text-white border-lapis'
                           : freshness.isStale
-                          ? 'bg-amber-50 text-ink border-amber-300 hover:border-amber-400'
+                          ? 'bg-warn-bg text-warn-ink border-warn-border hover:border-warn-ink'
                           : 'bg-canvas text-ink border-border-hairline hover:border-border-strong'
                       }`}
                     >
@@ -525,7 +525,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                         {freshness.isStale && (
                           <span
                             aria-label={`Stale preset: ${freshness.daysSinceReview} days since review`}
-                            className={`text-[10px] font-medium ${isCurrent ? 'text-amber-200' : 'text-amber-800'}`}
+                            className={`text-[10px] font-medium ${isCurrent ? 'text-white/80' : 'text-warn-ink'}`}
                           >
                             stale
                           </span>
@@ -581,7 +581,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
           </div>
 
           {stalePresets.length > 0 && (
-            <p className="text-[11px] text-amber-800" role="status">
+            <p className="text-[11px] text-warn-ink" role="status">
               {stalePresets.length} preset{stalePresets.length === 1 ? '' : 's'} past the 90-day review cadence
               (oldest {Math.max(...stalePresets.map((p) => getReviewFreshness(p).daysSinceReview ?? 0))} days). Refresh pairings and update
               reviewedAt; run <code className="font-mono">npm run check:presets</code> to validate.
@@ -826,7 +826,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                     {wcReviewedLabel && (
                       <p
                         className={`text-[11px] mt-1.5 ${
-                          wcFreshness.isStale ? 'text-amber-800 font-medium' : 'text-ink-muted'
+                          wcFreshness.isStale ? 'text-warn-ink font-medium' : 'text-ink-muted'
                         }`}
                       >
                         Featured pair reviewed {wcReviewedLabel} · {wcFreshness.cadenceDays}d cadence ·{' '}

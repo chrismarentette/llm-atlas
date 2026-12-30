@@ -42,11 +42,11 @@ export const PROVENANCE_LABELS: Record<ProvenanceKind, string> = {
 
 export const PROVENANCE_STYLES: Record<ProvenanceKind, string> = {
   curated: 'bg-lapis-soft text-lapis border-lapis/30',
-  live: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  disclosed: 'bg-sky-50 text-sky-800 border-sky-200',
-  estimate: 'bg-amber-50 text-amber-800 border-amber-200',
-  unknown: 'bg-stone-100 text-ink-secondary border-border-hairline',
-  'n/a': 'bg-stone-100 text-ink-muted border-border-hairline',
+  live: 'bg-good-bg text-good-ink border-good-border',
+  disclosed: 'bg-info-bg text-info-ink border-info-border',
+  estimate: 'bg-warn-bg text-warn-ink border-warn-border',
+  unknown: 'bg-surface-muted text-ink-secondary border-border-hairline',
+  'n/a': 'bg-surface-muted text-ink-muted border-border-hairline',
 };
 
 export function getModelAccess(m: CuratedModel): ModelAccess {

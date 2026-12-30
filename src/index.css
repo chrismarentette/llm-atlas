@@ -33,6 +33,22 @@
   --color-bad-border: #fecdd3;
   --color-bad-ink: #be123c;
   --color-bad-ink-strong: #881337;
+  --color-info-bg: #f0f9ff;
+  --color-info-border: #bae6fd;
+  --color-info-ink: #075985;
+  --color-info-ink-strong: #0c4a6e;
+  --atlas-family-anthropic-ink: #7c2d12;
+  --atlas-family-anthropic-soft: rgba(124, 45, 18, 0.08);
+  --atlas-family-anthropic-border: rgba(124, 45, 18, 0.3);
+  --atlas-family-openai-ink: #0f766e;
+  --atlas-family-openai-soft: rgba(15, 118, 110, 0.08);
+  --atlas-family-openai-border: rgba(15, 118, 110, 0.3);
+  --atlas-family-google-ink: #1d4ed8;
+  --atlas-family-google-soft: rgba(29, 78, 216, 0.08);
+  --atlas-family-google-border: rgba(29, 78, 216, 0.3);
+  --atlas-family-xai-ink: #3f3f46;
+  --atlas-family-xai-soft: rgba(63, 63, 70, 0.08);
+  --atlas-family-xai-border: rgba(63, 63, 70, 0.3);
 }
 
 /* Quiet editorial dark theme — warm charcoal paper, restrained status hues */
@@ -63,6 +79,10 @@ html[data-theme='dark'] {
   --color-bad-border: #5e282e;
   --color-bad-ink: #f4a6a6;
   --color-bad-ink-strong: #ffd0d0;
+  --color-info-bg: #142431;
+  --color-info-border: #2b5068;
+  --color-info-ink: #8cc7ee;
+  --color-info-ink-strong: #c6e7ff;
 
   /* Family / chart palette (used via inline styles + SVG) */
   --atlas-family-qwen-ink: #67c6de;
@@ -83,6 +103,18 @@ html[data-theme='dark'] {
   --atlas-family-amber-ink: #e8b04a;
   --atlas-family-amber-soft: rgba(232, 176, 74, 0.12);
   --atlas-family-amber-border: rgba(232, 176, 74, 0.42);
+  --atlas-family-anthropic-ink: #e6a17a;
+  --atlas-family-anthropic-soft: rgba(230, 161, 122, 0.12);
+  --atlas-family-anthropic-border: rgba(230, 161, 122, 0.42);
+  --atlas-family-openai-ink: #6ad4c8;
+  --atlas-family-openai-soft: rgba(106, 212, 200, 0.12);
+  --atlas-family-openai-border: rgba(106, 212, 200, 0.42);
+  --atlas-family-google-ink: #7aa7ff;
+  --atlas-family-google-soft: rgba(122, 167, 255, 0.12);
+  --atlas-family-google-border: rgba(122, 167, 255, 0.42);
+  --atlas-family-xai-ink: #b8b6b0;
+  --atlas-family-xai-soft: rgba(184, 182, 176, 0.12);
+  --atlas-family-xai-border: rgba(184, 182, 176, 0.42);
 
   --atlas-band-compact: rgba(242, 140, 184, 0.06);
   --atlas-band-mid-flash: rgba(103, 198, 222, 0.06);
@@ -120,6 +152,10 @@ html[data-theme='dark'] {
     --color-bad-border: #5e282e;
     --color-bad-ink: #f4a6a6;
     --color-bad-ink-strong: #ffd0d0;
+    --color-info-bg: #142431;
+    --color-info-border: #2b5068;
+    --color-info-ink: #8cc7ee;
+    --color-info-ink-strong: #c6e7ff;
     --atlas-family-qwen-ink: #67c6de;
     --atlas-family-qwen-soft: rgba(103, 198, 222, 0.12);
     --atlas-family-qwen-border: rgba(103, 198, 222, 0.42);
@@ -138,6 +174,18 @@ html[data-theme='dark'] {
     --atlas-family-amber-ink: #e8b04a;
     --atlas-family-amber-soft: rgba(232, 176, 74, 0.12);
     --atlas-family-amber-border: rgba(232, 176, 74, 0.42);
+    --atlas-family-anthropic-ink: #e6a17a;
+    --atlas-family-anthropic-soft: rgba(230, 161, 122, 0.12);
+    --atlas-family-anthropic-border: rgba(230, 161, 122, 0.42);
+    --atlas-family-openai-ink: #6ad4c8;
+    --atlas-family-openai-soft: rgba(106, 212, 200, 0.12);
+    --atlas-family-openai-border: rgba(106, 212, 200, 0.42);
+    --atlas-family-google-ink: #7aa7ff;
+    --atlas-family-google-soft: rgba(122, 167, 255, 0.12);
+    --atlas-family-google-border: rgba(122, 167, 255, 0.42);
+    --atlas-family-xai-ink: #b8b6b0;
+    --atlas-family-xai-soft: rgba(184, 182, 176, 0.12);
+    --atlas-family-xai-border: rgba(184, 182, 176, 0.42);
     --atlas-band-compact: rgba(242, 140, 184, 0.06);
     --atlas-band-mid-flash: rgba(103, 198, 222, 0.06);
     --atlas-band-heavy-engram: rgba(95, 211, 168, 0.06);
