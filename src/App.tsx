@@ -8,6 +8,7 @@ import { LineagesView } from './components/LineagesView';
 import { SimilarityMatrix } from './components/SimilarityMatrix';
 import { SparsityMap } from './components/SparsityMap';
 import { DIFF_PRESETS, FAMILIES, MODELS, WEIGHT_CLASSES } from './data/moeAtlas';
+import veracityMeta from '../data/veracity.json';
 import { IS_STATIC_BUILD } from './utils/runtime';
 import type {
   AtlasTab,
@@ -33,6 +34,13 @@ const NAV_ITEMS: Array<{ id: AtlasTab; label: string }> = [
 ];
 
 const PREFS_KEY = 'moe-atlas-prefs-v1';
+
+function formatUtcStamp(iso?: string | null): string {
+  if (!iso) return 'not recorded';
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return 'not recorded';
+  return `${d.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+}
 const PRESETS_KEY = 'moe-atlas-diff-presets-v1';
 const HW_PRESETS_KEY = 'moe-atlas-hw-presets-v1';
 const CURATED_MODELS_KEY = 'moe-atlas-curated-models-v1';
@@ -627,40 +635,54 @@ export default function App() {
   }, [curatedModels]);
 
   const syncLiveData = useCallback(async (forceRefresh = false) => {
-    if (IS_STATIC_BUILD) {
-      setIsSyncing(false);
-      setSyncError(null);
-      return;
-    }
     setIsSyncing(true);
     setSyncError(null);
     try {
-      const endpoint = forceRefresh ? '/api/catalog/live?refresh=1' : '/api/catalog/live';
-      const res = await fetch(endpoint);
+      const endpoint = IS_STATIC_BUILD
+        ? './live-catalog.json'
+        : forceRefresh
+        ? '/api/catalog/live?refresh=1'
+        : '/api/catalog/live';
+      const res = await fetch(endpoint, IS_STATIC_BUILD ? { cache: 'no-store' } : undefined);
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
       const payload = (await res.json()) as LiveCatalogPayload;
       setLiveData(payload);
       if (!payload.sources.openrouter.ok && !payload.sources.huggingface.ok) {
-        setSyncError('Public catalogs are temporarily unreachable. Showing curated atlas baseline.');
+        setSyncError(
+          IS_STATIC_BUILD
+            ? 'Weekly snapshot has no live sources; showing curated atlas baseline.'
+            : 'Public catalogs are temporarily unreachable. Showing curated atlas baseline.'
+        );
       } else if (!payload.sources.openrouter.ok) {
-        setSyncError('OpenRouter catalog temporarily unreachable. Showing Hugging Face live data plus curated baseline.');
+        setSyncError(
+          IS_STATIC_BUILD
+            ? 'OpenRouter was unavailable in the latest weekly snapshot. Showing Hugging Face snapshot data plus curated baseline.'
+            : 'OpenRouter catalog temporarily unreachable. Showing Hugging Face live data plus curated baseline.'
+        );
       } else if (!payload.sources.huggingface.ok) {
-        setSyncError('Hugging Face catalog temporarily unreachable. Showing OpenRouter live data plus curated baseline.');
+        setSyncError(
+          IS_STATIC_BUILD
+            ? 'Hugging Face was unavailable in the latest weekly snapshot. Showing OpenRouter snapshot data plus curated baseline.'
+            : 'Hugging Face catalog temporarily unreachable. Showing OpenRouter live data plus curated baseline.'
+        );
       }
     } catch {
-      setSyncError('Could not refresh live OpenRouter and Hugging Face data. Showing curated baseline.');
+      setLiveData(null);
+      setSyncError(
+        IS_STATIC_BUILD
+          ? 'Weekly live snapshot not available; showing curated atlas baseline. Run the local Node server for on-demand live sync.'
+          : 'Could not refresh live OpenRouter and Hugging Face data. Showing curated baseline.'
+      );
     } finally {
       setIsSyncing(false);
     }
   }, []);
 
-  // Load live public catalog once in the background on mount (skipped in static/offline editions)
+  // Load the live catalog (or the baked weekly snapshot in the static edition) once on mount.
   useEffect(() => {
-    if (!IS_STATIC_BUILD) {
-      void syncLiveData(false);
-    }
+    void syncLiveData(false);
   }, [syncLiveData]);
 
   const handleCompareModelWithPeer = (modelId: string) => {
@@ -769,6 +791,21 @@ export default function App() {
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
               {IS_STATIC_BUILD ? 'Static Edition' : isSyncing ? 'Syncing…' : 'Sync Live Data'}
             </button>
+          </div>
+        </div>
+
+        {/* Snapshot + veracity provenance strip */}
+        <div className="border-t border-border-hairline bg-surface/70">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 text-[11px] text-ink-muted flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span>
+              Catalog data: {IS_STATIC_BUILD ? 'weekly static snapshot' : 'local live sync'}
+              {liveData?.fetchedAt ? ` (${formatUtcStamp(liveData.fetchedAt)})` : ' (curated baseline)'}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Last veracity checked:{' '}
+              <span className="font-mono tabular-nums text-ink-secondary">{formatUtcStamp(veracityMeta.lastCheckedAt)}</span>
+            </span>
           </div>
         </div>
 
@@ -1000,10 +1037,10 @@ export default function App() {
       <footer className="border-t border-border-hairline bg-canvas mt-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-ink-muted">
           <span>Inference and Model Atlas · MIT Open-Source Research Reference</span>
-          <span>
+          <span className="text-right">
             {IS_STATIC_BUILD
-              ? 'Static / offline edition · Run locally with Node.js for live API syncs'
-              : 'Live sources: OpenRouter, Hugging Face & GitHub Releases APIs'}
+              ? `Static / offline edition · Weekly live snapshot · Last veracity checked ${formatUtcStamp(veracityMeta.lastCheckedAt)}`
+              : `Live sources: OpenRouter, Hugging Face & GitHub Releases APIs · Last veracity checked ${formatUtcStamp(veracityMeta.lastCheckedAt)}`}
           </span>
         </div>
       </footer>

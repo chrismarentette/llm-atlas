@@ -12,6 +12,7 @@ import {
 import { ACTIVE_ENGINES } from '../data/enginesAndHardware';
 import { CONTEXT_OPTIONS, HARDWARE_TARGETS, KV_QUANT_PRESETS, QUANT_PRESETS } from '../data/moeAtlas';
 import { IS_STATIC_BUILD } from '../utils/runtime';
+import veracityMeta from '../../data/veracity.json';
 import type {
   CuratedModel,
   HardwareId,
@@ -390,8 +391,11 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
   };
 
   const fetchedLabel = liveData?.fetchedAt
-    ? new Date(liveData.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    ? `${new Date(liveData.fetchedAt).toISOString().slice(0, 16).replace('T', ' ')} UTC`
     : null;
+  const veracityLabel = veracityMeta?.lastCheckedAt
+    ? `${new Date(veracityMeta.lastCheckedAt).toISOString().slice(0, 16).replace('T', ' ')} UTC`
+    : 'not recorded';
 
   return (
     <div className="space-y-6">
@@ -413,7 +417,7 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
             {fetchedLabel && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono tabular-nums">Synced {fetchedLabel}</span>
+                <span className="font-mono tabular-nums">{IS_STATIC_BUILD ? 'Snapshot' : 'Synced'} {fetchedLabel}</span>
               </>
             )}
           </div>
@@ -435,7 +439,7 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
             type="button"
             onClick={onRefresh}
             disabled={isLoading || IS_STATIC_BUILD}
-            title={IS_STATIC_BUILD ? 'Live API sync requires the Node server (npm run dev / npm start).' : 'Refresh live OpenRouter & Hugging Face catalogs'}
+            title={IS_STATIC_BUILD ? 'Static site refreshes weekly; run the local Node server (npm run dev / npm start) for on-demand live sync.' : 'Refresh live OpenRouter & Hugging Face catalogs'}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-blue-950 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
@@ -446,7 +450,7 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
 
       {IS_STATIC_BUILD && (
         <div className="bg-canvas border border-border-hairline rounded-lg px-4 py-2.5 text-xs text-ink-secondary">
-          Running in <strong>Static / Offline Edition</strong>. Full curated models, VRAM/KV-cache math, quantization guide, and CSV export work locally; run <code className="font-mono text-[11px]">npm install &amp;&amp; npm run dev</code> from source for live OpenRouter &amp; Hugging Face syncing.
+          Running in <strong>Static / Offline Edition</strong>. Live catalog rows come from the most recent <strong>weekly snapshot</strong> (refreshed Sundays 06:17 UTC; no visitor API calls), with the curated baseline as fallback. Last veracity checked: <strong>{veracityLabel}</strong> (see <code className="font-mono text-[11px]">docs/VERACITY.md</code>). Run <code className="font-mono text-[11px]">npm install &amp;&amp; npm run dev</code> locally for on-demand OpenRouter &amp; Hugging Face syncs.
         </div>
       )}
 

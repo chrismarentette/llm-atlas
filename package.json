@@ -12,7 +12,9 @@
     "preview": "vite preview",
     "validate:engines": "node scripts/validate-engines.mjs",
     "clean": "rm -rf dist dist-single server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "fetch:live": "tsx scripts/fetch-live-catalog.ts",
+    "veracity:check": "node scripts/veracity-spotcheck.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

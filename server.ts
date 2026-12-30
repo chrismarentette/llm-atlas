@@ -665,6 +665,10 @@ async function syncLiveCatalog(forceRefresh: boolean): Promise<LiveCatalogPayloa
   }
 }
 
+export async function buildLiveCatalogSnapshot(): Promise<LiveCatalogPayload> {
+  return syncLiveCatalog(true);
+}
+
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
@@ -1346,7 +1350,12 @@ export class ErrorOverlay extends HTMLElement {}
   });
 }
 
-startServer().catch((err) => {
-  console.error('Server failed to start:', err);
-  process.exit(1);
-});
+const isDirectRun =
+  Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  startServer().catch((err) => {
+    console.error('Server failed to start:', err);
+    process.exit(1);
+  });
+}

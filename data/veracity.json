@@ -1,0 +1,7 @@
+{
+  "lastCheckedAt": "2026-12-30T15:21:54.057Z",
+  "checkedBy": "pi-orchestrator (5-engine repo URL spot-check)",
+  "method": "scripts/veracity-spotcheck.mjs + manual upstream source spot-check",
+  "scope": "Registry/schema validation, live snapshot integrity, rotating sample of engine/model claims checked against upstream sources",
+  "notes": "Initial local spot-check when weekly snapshot + visible veracity timestamp were added: validated engines.json (51 engines), snapshot integrity, and HTTP 200 spot-check of 5 upstream engine repos (llama.cpp, Ollama, llamafile, KoboldCpp, Jan). Re-run scripts/veracity:check and the manual 5-entry deep-dive in docs/VERACITY.md before major data edits or releases; update timestamp only after the local process passes."
+}
