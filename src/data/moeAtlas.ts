@@ -107,10 +107,10 @@ export const DIFF_PRESETS: DiffPreset[] = [
     pair: ['qwen38-flash-next', 'mistral-5-nano'],
   },
   {
-    id: 'default-looped',
-    label: 'Inkling 2 Mini vs GLM-5.4 (Looped)',
-    classTag: 'Looped Depth',
-    pair: ['inkling-2-mini', 'glm-54'],
+    id: 'default-compact-moe',
+    label: 'Qwen4-35B-A3B vs Inkling 2 Mini',
+    classTag: 'Compact MoE: Active vs Looped',
+    pair: ['qwen4-35b', 'inkling-2-mini'],
   },
   {
     id: 'default-frontier-latent',
