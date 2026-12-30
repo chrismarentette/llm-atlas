@@ -11,6 +11,7 @@
     "start": "node server.ts",
     "preview": "vite preview",
     "validate:engines": "node scripts/validate-engines.mjs",
+    "test:submission": "node --test scripts/test-issue-form.mjs",
     "clean": "rm -rf dist dist-single server.js",
     "lint": "tsc --noEmit",
     "fetch:live": "tsx scripts/fetch-live-catalog.ts",
