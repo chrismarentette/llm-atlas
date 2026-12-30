@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, Plus, RotateCcw, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, Plus, RotateCcw, X } from 'lucide-react';
 import {
   DIFF_PRESETS,
   FAMILIES,
@@ -32,6 +32,15 @@ import {
   WhyCompared,
   useSectionOpen,
 } from './ProgressiveDisclosure';
+import { deriveModelFlowSpec, getFlowDifferences, ModelFlowDiagram } from './ModelFlowDiagram';
+import { OriginIcon } from './AtlasIcons';
+import {
+  buildAtlasHref,
+  extractBaseQueryToken,
+  isPlainLeftClick,
+  resolveLineageForFamily,
+  type AtlasLinkTarget,
+} from '../utils/atlasLinks';
 
 interface CompareViewProps {
   curatedModels: CuratedModel[];
@@ -40,6 +49,7 @@ interface CompareViewProps {
   modelBId: string;
   onChangeModelA: (id: string) => void;
   onChangeModelB: (id: string) => void;
+  onNavigate?: (target: AtlasLinkTarget) => void;
   quantId: QuantId;
   onChangeQuant: (id: QuantId) => void;
   contextLength: number;
@@ -65,6 +75,7 @@ function ModelDiffColumn({
   customEngineMultipliers,
   customHwUtil,
   customHardwareProfiles,
+  onNavigate,
 }: {
   model: CuratedModel;
   quantId: QuantId;
@@ -75,6 +86,7 @@ function ModelDiffColumn({
   customEngineMultipliers: Record<string, number>;
   customHwUtil: Record<string, number>;
   customHardwareProfiles: HardwareTarget[];
+  onNavigate?: (target: AtlasLinkTarget) => void;
 }) {
   const fam = FAMILIES[model.family];
   const quant = getQuantPreset(quantId);
@@ -145,6 +157,68 @@ function ModelDiffColumn({
               </div>
             );
           })()}
+          <div className="flex flex-wrap items-center gap-1.5 mt-2.5 text-[10.5px]">
+            <a
+              href={buildAtlasHref({ tab: 'map', model: model.id })}
+              onClick={(e) => {
+                if (onNavigate && isPlainLeftClick(e)) {
+                  e.preventDefault();
+                  onNavigate({ tab: 'map', model: model.id });
+                }
+              }}
+              className="px-2 py-0.5 rounded border border-border-hairline bg-canvas text-ink-secondary hover:text-lapis hover:border-lapis/40 transition-colors"
+            >
+              On Map
+            </a>
+            <a
+              href={buildAtlasHref({ tab: 'catalog', q: model.name })}
+              onClick={(e) => {
+                if (onNavigate && isPlainLeftClick(e)) {
+                  e.preventDefault();
+                  onNavigate({ tab: 'catalog', q: model.name });
+                }
+              }}
+              className="px-2 py-0.5 rounded border border-border-hairline bg-canvas text-ink-secondary hover:text-lapis hover:border-lapis/40 transition-colors"
+            >
+              Master View
+            </a>
+            {resolveLineageForFamily(model.familyLabel) && (
+              <a
+                href={buildAtlasHref({
+                  tab: 'qwen',
+                  lineage: resolveLineageForFamily(model.familyLabel)!,
+                })}
+                onClick={(e) => {
+                  const lin = resolveLineageForFamily(model.familyLabel)!;
+                  if (onNavigate && isPlainLeftClick(e)) {
+                    e.preventDefault();
+                    onNavigate({ tab: 'qwen', lineage: lin });
+                  }
+                }}
+                className="px-2 py-0.5 rounded border border-border-hairline bg-canvas text-ink-secondary hover:text-lapis hover:border-lapis/40 transition-colors"
+              >
+                Lineage
+              </a>
+            )}
+            {extractBaseQueryToken(getModelDerivation(model).baseModel) && (
+              <a
+                href={buildAtlasHref({
+                  tab: 'catalog',
+                  q: extractBaseQueryToken(getModelDerivation(model).baseModel)!,
+                })}
+                onClick={(e) => {
+                  const tok = extractBaseQueryToken(getModelDerivation(model).baseModel)!;
+                  if (onNavigate && isPlainLeftClick(e)) {
+                    e.preventDefault();
+                    onNavigate({ tab: 'catalog', q: tok });
+                  }
+                }}
+                className="px-2 py-0.5 rounded border border-lapis/25 bg-lapis-soft text-lapis hover:border-lapis/60 transition-colors"
+              >
+                Same Base
+              </a>
+            )}
+          </div>
         </div>
         <div className="text-right shrink-0 font-mono tabular-nums">
           <div className="text-base font-semibold" style={{ color: fam.ink }}>
@@ -276,7 +350,29 @@ function ModelDiffColumn({
             <span className="text-ink font-medium">{mem.localUseCaseTier}</span>
           </div>
           <div className="text-[11px] text-ink-secondary">
-            Engines: <span className="text-ink">{mem.suggestedEngines.join(' · ')}</span>
+            Engines:{' '}
+            <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              {mem.suggestedEngines.map((engName, idx) => {
+                const target: AtlasLinkTarget = { tab: 'engines', q: engName };
+                return (
+                  <React.Fragment key={engName}>
+                    {idx > 0 && <span className="text-ink-muted">·</span>}
+                    <a
+                      href={buildAtlasHref(target)}
+                      onClick={(e) => {
+                        if (onNavigate && isPlainLeftClick(e)) {
+                          e.preventDefault();
+                          onNavigate(target);
+                        }
+                      }}
+                      className="text-lapis hover:underline underline-offset-2"
+                    >
+                      {engName}
+                    </a>
+                  </React.Fragment>
+                );
+              })}
+            </span>
           </div>
         </div>
       </dl>
@@ -291,6 +387,12 @@ function ClassTableBody({ wcId, children }: { wcId: string; children: React.Reac
   return <>{children}</>;
 }
 
+function FlowComparisonBody({ children }: { children: React.ReactNode }) {
+  const open = useSectionOpen('compare-flow');
+  if (!open) return null;
+  return <>{children}</>;
+}
+
 export const CompareView: React.FC<CompareViewProps> = ({
   curatedModels,
   onOpenCuratedManager,
@@ -298,6 +400,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
   modelBId,
   onChangeModelA,
   onChangeModelB,
+  onNavigate,
   quantId,
   onChangeQuant,
   contextLength,
@@ -313,6 +416,8 @@ export const CompareView: React.FC<CompareViewProps> = ({
   onResetPresets,
 }) => {
   const [viewMode, setViewMode] = useState<'diff' | 'classes'>('diff');
+  const [classSortKey, setClassSortKey] = useState<'default' | 'name' | 'total' | 'active' | 'offload' | 'vram' | 'tps' | 'fit'>('default');
+  const [classSortDir, setClassSortDir] = useState<'asc' | 'desc'>('desc');
   const [isAddingPreset, setIsAddingPreset] = useState<boolean>(false);
   const [newPresetLabel, setNewPresetLabel] = useState<string>('');
   const [newPresetTag, setNewPresetTag] = useState<string>('');
@@ -459,52 +564,85 @@ export const CompareView: React.FC<CompareViewProps> = ({
       {/* Toolbar: Mode Switch + Weight-Class Presets */}
       <div className="bg-surface border border-border-hairline rounded-xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="inline-flex items-center p-1 bg-surface-muted rounded-lg" role="group" aria-label="Comparison view mode">
-            <button
-              type="button"
-              onClick={() => setViewMode('diff')}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-all ${
-                viewMode === 'diff' ? 'bg-surface text-ink shadow-xs' : 'text-ink-secondary hover:text-ink'
-              }`}
-            >
-              2-Way Diff
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('classes')}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-all ${
-                viewMode === 'classes' ? 'bg-surface text-ink shadow-xs' : 'text-ink-secondary hover:text-ink'
-              }`}
-            >
-              Weight-Class Groups
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center p-1 bg-surface-muted rounded-lg" role="group" aria-label="Comparison view mode">
+              <button
+                type="button"
+                onClick={() => setViewMode('diff')}
+                className={`px-3.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+                  viewMode === 'diff' ? 'bg-surface text-ink shadow-xs' : 'text-ink-secondary hover:text-ink'
+                }`}
+              >
+                2-Way Diff
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('classes')}
+                className={`px-3.5 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+                  viewMode === 'classes' ? 'bg-surface text-ink shadow-xs' : 'text-ink-secondary hover:text-ink'
+                }`}
+              >
+                Weight-Class Groups
+              </button>
+            </div>
+            <Hint termKey="weight-class" />
           </div>
 
-          <div className="flex items-center gap-2 text-xs">
-            <label htmlFor="compare-quant-select" className="text-ink-muted whitespace-nowrap inline-flex items-center gap-1">
-              Quant basis:
-              <Hint termKey="quants" />
-            </label>
-            <select
-              id="compare-quant-select"
-              value={quantId}
-              onChange={(e) => onChangeQuant(e.target.value as QuantId)}
-              className="bg-canvas border border-border-hairline rounded-lg px-2.5 py-1.5 font-mono text-xs text-ink focus:border-lapis focus:outline-none"
-            >
-              {QUANT_PRESETS.map((q) => (
-                <option key={q.id} value={q.id}>
-                  {q.label}
-                </option>
-              ))}
-            </select>
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <div className="flex items-center gap-2">
+              <label htmlFor="compare-quant-select" className="text-ink-muted whitespace-nowrap inline-flex items-center gap-1">
+                Quant basis:
+                <Hint termKey="quants" />
+              </label>
+              <select
+                id="compare-quant-select"
+                value={quantId}
+                onChange={(e) => onChangeQuant(e.target.value as QuantId)}
+                className="bg-canvas border border-border-hairline rounded-lg px-2.5 py-1.5 font-mono text-xs text-ink focus:border-lapis focus:outline-none"
+              >
+                {QUANT_PRESETS.map((q) => (
+                  <option key={q.id} value={q.id}>
+                    {q.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2.5 shrink-0 pl-1 sm:pl-3 sm:border-l sm:border-border-hairline">
+              {latestPresetReview && (
+                <span className="text-[11px] text-ink-muted whitespace-nowrap">
+                  Reviewed {latestPresetReview}
+                </span>
+              )}
+              {presetsModified && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetPresets();
+                    setPresetError(null);
+                  }}
+                  className="inline-flex items-center gap-1 text-xs text-ink-muted hover:text-ink cursor-pointer whitespace-nowrap"
+                >
+                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                  Restore defaults
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={isAddingPreset ? () => setIsAddingPreset(false) : openAddPresetForm}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-muted/80 hover:bg-surface-muted text-xs font-medium text-ink transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                Save current pair
+              </button>
+            </div>
           </div>
         </div>
 
         {/* Editable Weight-Class-Accurate Presets (saved in browser) */}
         <div className="pt-3 border-t border-border-hairline space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-ink-muted mr-1 inline-flex items-center gap-1">Matched peer presets: <Hint termKey="moe" /></span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-ink-muted mr-1 inline-flex items-center gap-1">Matched peer presets: <Hint termKey="moe" /></span>
               {presets.length === 0 ? (
                 <span className="text-xs text-ink-muted italic">
                   No saved presets yet — save the current pair below or restore defaults.
@@ -568,36 +706,6 @@ export const CompareView: React.FC<CompareViewProps> = ({
                   );
                 })
               )}
-            </div>
-
-            <div className="flex items-center gap-3 shrink-0">
-              {latestPresetReview && (
-                <span className="text-[11px] text-ink-muted whitespace-nowrap">
-                  Reviewed {latestPresetReview}
-                </span>
-              )}
-              {presetsModified && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onResetPresets();
-                    setPresetError(null);
-                  }}
-                  className="inline-flex items-center gap-1 text-xs text-ink-muted hover:text-ink cursor-pointer whitespace-nowrap"
-                >
-                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                  Restore defaults
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={isAddingPreset ? () => setIsAddingPreset(false) : openAddPresetForm}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-muted/80 hover:bg-surface-muted text-xs font-medium text-ink transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                Save current pair
-              </button>
-            </div>
           </div>
 
           {stalePresets.length > 0 && (
@@ -742,7 +850,10 @@ export const CompareView: React.FC<CompareViewProps> = ({
           {/* Parity & Key Divergences Strip */}
           <div className="bg-surface border border-border-hairline rounded-xl p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-border-hairline mb-4">
-              <h2 className="font-serif text-lg font-medium text-ink">Key Divergences &amp; Peer Parity</h2>
+              <h2 className="font-serif text-lg font-medium text-ink inline-flex items-center gap-1.5">
+                Key Divergences &amp; Peer Parity
+                <Hint termKey="peer-parity" />
+              </h2>
               <div className="flex items-center gap-2">
               <span className="text-xs text-ink-muted">
                 {sameWeightClass ? 'Matched weight class' : 'Cross-class comparison'} · Architectural overlap{' '}
@@ -802,6 +913,51 @@ export const CompareView: React.FC<CompareViewProps> = ({
             )}
           </div>
 
+          {/* Conceptual Architectural Flow Comparison */}
+          {(() => {
+            const flowA = deriveModelFlowSpec(modelA);
+            const flowB = deriveModelFlowSpec(modelB);
+            const flowDiffs = getFlowDifferences(modelA, modelB);
+            const highlights = {
+              offload: flowA.hasOffload !== flowB.hasOffload,
+              attn: flowA.attnKind !== flowB.attnKind,
+              compute:
+                flowA.isDense !== flowB.isDense ||
+                flowA.hasShared !== flowB.hasShared ||
+                flowA.hasLatent !== flowB.hasLatent,
+              loop: flowA.isLooped !== flowB.isLooped,
+              drafter: flowA.hasDrafter !== flowB.hasDrafter,
+            };
+            return (
+              <div className="bg-surface border border-border-hairline rounded-xl p-5 space-y-3.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2.5 border-b border-border-hairline">
+                  <div>
+                    <h2 className="font-serif text-lg font-medium text-ink inline-flex items-center gap-1.5">
+                      Conceptual Token Flow
+                      <Hint termKey="moe" />
+                    </h2>
+                    <p className="text-[11px] text-ink-muted mt-0.5">
+                      Outlined stages mark where the two architectures take a different path.
+                    </p>
+                  </div>
+                  <CollapseButton id="compare-flow" label="conceptual token flow" />
+                </div>
+                <FlowComparisonBody>
+                  <div className="space-y-3.5">
+                    <ModelFlowDiagram model={modelA} variant="wide" highlightDiffs={highlights} />
+                    <ModelFlowDiagram model={modelB} variant="wide" highlightDiffs={highlights} />
+                    <div className="pt-2 border-t border-border-hairline text-[11px] text-ink-secondary flex flex-wrap gap-x-4 gap-y-1">
+                      <span className="font-semibold text-ink">Key flow differences:</span>
+                      {flowDiffs.map((d) => (
+                        <span key={d}>· {d}</span>
+                      ))}
+                    </div>
+                  </div>
+                </FlowComparisonBody>
+              </div>
+            );
+          })()}
+
           {/* Side-by-Side Architecture Columns */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <ModelDiffColumn
@@ -814,6 +970,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
               customEngineMultipliers={customEngineMultipliers}
               customHwUtil={customHwUtil}
               customHardwareProfiles={customHardwareProfiles}
+              onNavigate={onNavigate}
             />
             <ModelDiffColumn
               model={modelB}
@@ -825,13 +982,14 @@ export const CompareView: React.FC<CompareViewProps> = ({
               customEngineMultipliers={customEngineMultipliers}
               customHwUtil={customHwUtil}
               customHardwareProfiles={customHardwareProfiles}
+              onNavigate={onNavigate}
             />
           </div>
         </div>
       ) : (
         /* Weight-Class Groups View */
         <div className="space-y-6">
-          {WEIGHT_CLASSES.map((wc) => {
+          {WEIGHT_CLASSES.map((wc, wcIdx) => {
             const members = curatedModels.filter((m) => m.weightClass === wc.id);
             if (members.length === 0) return null;
             const wcFreshness = getReviewFreshness(wc);
@@ -841,7 +999,15 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 <div className="p-5 border-b border-border-hairline flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="text-xs font-mono text-ink-muted">{wc.range}</div>
-                    <h2 className="font-serif text-xl font-medium text-ink mt-0.5">{wc.label}</h2>
+                    <h2 className="font-serif text-xl font-medium text-ink mt-0.5 inline-flex items-center gap-1.5">
+                      {wc.label}
+                      {wcIdx === 0 && <Hint termKey="weight-class" />}
+                      {wcIdx === 0 && (
+                        <span className="text-[11px] font-sans font-normal text-ink-muted inline-flex items-center gap-1 ml-2">
+                          Origin badges <Hint termKey="origin-derivation" />
+                        </span>
+                      )}
+                    </h2>
                     <p className="text-sm text-ink-secondary mt-1 max-w-2xl">{wc.description}</p>
                     {wcReviewedLabel && (
                       <p
@@ -877,47 +1043,117 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 </div>
 
                 <ClassTableBody wcId={wc.id}>
+                {(() => {
+                  const toggleClassSort = (key: 'name' | 'total' | 'active' | 'offload' | 'vram' | 'tps' | 'fit') => {
+                    if (classSortKey === key) {
+                      setClassSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+                    } else {
+                      setClassSortKey(key);
+                      setClassSortDir(key === 'name' || key === 'vram' || key === 'fit' ? 'asc' : 'desc');
+                    }
+                  };
+                  const sortIcon = (key: 'name' | 'total' | 'active' | 'offload' | 'vram' | 'tps' | 'fit') =>
+                    classSortKey !== key ? (
+                      <ArrowUpDown className="w-3 h-3 inline ml-1 opacity-45" aria-hidden="true" />
+                    ) : classSortDir === 'asc' ? (
+                      <ArrowUp className="w-3 h-3 inline ml-1 text-lapis" aria-hidden="true" />
+                    ) : (
+                      <ArrowDown className="w-3 h-3 inline ml-1 text-lapis" aria-hidden="true" />
+                    );
+                  const FIT_ORDER: Record<string, number> = {
+                    'Fits GPU': 0,
+                    'Fits w/ Offload': 1,
+                    'Multi-GPU': 2,
+                  };
+                  const rows = members.map((m) => ({
+                    m,
+                    est: estimateQuantMemory(
+                      m.backboneB,
+                      m.engramB,
+                      m.activeB,
+                      m.kvTier,
+                      quantId,
+                      contextLength,
+                      hardwareId,
+                      {
+                        engineId,
+                        hasDrafter: m.hasDrafter,
+                        drafterTypeText: m.extras.drafter,
+                        enableSpeculative,
+                        customEngineMultipliers,
+                        customHwUtil,
+                        customHardwareProfiles,
+                        modelNameHint: m.name,
+                      }
+                    ),
+                  }));
+                  if (classSortKey !== 'default') {
+                    rows.sort((a, b) => {
+                      let cmp = 0;
+                      switch (classSortKey) {
+                        case 'name':
+                          cmp = a.m.name.localeCompare(b.m.name);
+                          break;
+                        case 'total':
+                          cmp = a.m.totalB - b.m.totalB;
+                          break;
+                        case 'active':
+                          cmp = a.m.activeB - b.m.activeB;
+                          break;
+                        case 'offload':
+                          cmp = a.m.engramB - b.m.engramB;
+                          break;
+                        case 'vram':
+                          cmp = a.est.totalVramGb - b.est.totalVramGb;
+                          break;
+                        case 'tps':
+                          cmp = (a.est.estTokensPerSec ?? -1) - (b.est.estTokensPerSec ?? -1);
+                          break;
+                        case 'fit':
+                          cmp = (FIT_ORDER[a.est.fit] ?? 9) - (FIT_ORDER[b.est.fit] ?? 9);
+                          break;
+                      }
+                      return cmp !== 0
+                        ? classSortDir === 'asc'
+                          ? cmp
+                          : -cmp
+                        : a.m.name.localeCompare(b.m.name);
+                    });
+                  }
+                  return (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse min-w-[780px]">
                     <thead>
-                      <tr className="border-b border-border-hairline text-[11px] font-medium text-ink-muted bg-canvas/60">
-                        <th className="py-2.5 px-5">Architecture</th>
-                        <th className="py-2.5 px-3 text-right">Total</th>
-                        <th className="py-2.5 px-3 text-right">Active</th>
-                        <th className="py-2.5 px-3 text-right">Offload</th>
+                      <tr className="border-b border-border-hairline text-[11px] font-medium text-ink-muted bg-canvas/60 select-none">
+                        <th className="py-2.5 px-5 cursor-pointer hover:text-ink whitespace-nowrap" aria-sort={classSortKey === 'name' ? (classSortDir === 'asc' ? 'ascending' : 'descending') : 'none'} onClick={() => toggleClassSort('name')}>Architecture{sortIcon('name')}</th>
+                        <th className="py-2.5 px-3 text-right cursor-pointer hover:text-ink whitespace-nowrap" aria-sort={classSortKey === 'total' ? (classSortDir === 'asc' ? 'ascending' : 'descending') : 'none'} onClick={() => toggleClassSort('total')}>Total{sortIcon('total')}</th>
+                        <th className="py-2.5 px-3 text-right cursor-pointer hover:text-ink whitespace-nowrap" aria-sort={classSortKey === 'active' ? (classSortDir === 'asc' ? 'ascending' : 'descending') : 'none'} onClick={() => toggleClassSort('active')}>Active{sortIcon('active')}</th>
+                        <th className="py-2.5 px-3 text-right cursor-pointer hover:text-ink whitespace-nowrap" aria-sort={classSortKey === 'offload' ? (classSortDir === 'asc' ? 'ascending' : 'descending') : 'none'} onClick={() => toggleClassSort('offload')}>Offload{sortIcon('offload')}</th>
                         <th className="py-2.5 px-3">Attention Mix</th>
                         <th className="py-2.5 px-3">Drafter</th>
-                        <th className="py-2.5 px-3 text-right">{quant.label} VRAM</th>
-                        <th className="py-2.5 px-3 text-right">Est. tok/s</th>
-                        <th className="py-2.5 px-5 text-right">Fit ({hw.shortLabel})</th>
+                        <th className="py-2.5 px-3 text-right cursor-pointer hover:text-ink whitespace-nowrap" aria-sort={classSortKey === 'vram' ? (classSortDir === 'asc' ? 'ascending' : 'descending') : 'none'} onClick={() => toggleClassSort('vram')}>{quant.label} VRAM{sortIcon('vram')}</th>
+                        <th className="py-2.5 px-3 text-right cursor-pointer hover:text-ink whitespace-nowrap" aria-sort={classSortKey === 'tps' ? (classSortDir === 'asc' ? 'ascending' : 'descending') : 'none'} onClick={() => toggleClassSort('tps')}>Est. tok/s{sortIcon('tps')}</th>
+                        <th className="py-2.5 px-5 text-right cursor-pointer hover:text-ink whitespace-nowrap" aria-sort={classSortKey === 'fit' ? (classSortDir === 'asc' ? 'ascending' : 'descending') : 'none'} onClick={() => toggleClassSort('fit')}>Fit ({hw.shortLabel}){sortIcon('fit')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border-hairline text-xs">
-                      {members.map((m) => {
+                      {rows.map(({ m, est }) => {
                         const fam = FAMILIES[m.family];
-                        const est = estimateQuantMemory(
-                          m.backboneB,
-                          m.engramB,
-                          m.activeB,
-                          m.kvTier,
-                          quantId,
-                          contextLength,
-                          hardwareId,
-                          {
-                            engineId,
-                            hasDrafter: m.hasDrafter,
-                            drafterTypeText: m.extras.drafter,
-                            enableSpeculative,
-                            customEngineMultipliers,
-                            customHwUtil,
-                            customHardwareProfiles,
-                            modelNameHint: m.name,
-                          }
-                        );
                         return (
                           <tr key={m.id} className="hover:bg-canvas/70 transition-colors">
                             <td className="py-3.5 px-5">
-                              <div className="font-semibold text-ink">{m.name}</div>
+                              <a
+                                href={buildAtlasHref({ tab: 'map', model: m.id })}
+                                onClick={(e) => {
+                                  if (onNavigate && isPlainLeftClick(e)) {
+                                    e.preventDefault();
+                                    onNavigate({ tab: 'map', model: m.id });
+                                  }
+                                }}
+                                className="font-semibold text-ink hover:text-lapis hover:underline underline-offset-2"
+                              >
+                                {m.name}
+                              </a>
                               <div className="text-[11px] text-ink-muted mt-0.5">{m.org}</div>
                               {(() => {
                                 const deriv = getModelDerivation(m);
@@ -925,8 +1161,9 @@ export const CompareView: React.FC<CompareViewProps> = ({
                                 return (
                                   <div className="flex flex-wrap items-center gap-1.5 mt-1">
                                     <span
-                                      className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[9.5px] font-medium leading-none ${ORIGIN_BADGE_STYLES[deriv.kind]}`}
+                                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9.5px] font-medium leading-none ${ORIGIN_BADGE_STYLES[deriv.kind]}`}
                                     >
+                                      <OriginIcon kind={deriv.kind} />
                                       {ORIGIN_SHORT_LABELS[deriv.kind]}
                                     </span>
                                     {line && <span className="text-[10px] text-ink-secondary">{line}</span>}
@@ -965,6 +1202,8 @@ export const CompareView: React.FC<CompareViewProps> = ({
                     </tbody>
                   </table>
                 </div>
+                  );
+                })()}
                 </ClassTableBody>
               </section>
             );

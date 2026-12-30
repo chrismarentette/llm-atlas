@@ -1,22 +1,31 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, Search } from 'lucide-react';
 import { CompareView } from './components/CompareView';
 import { CuratedListDrawer } from './components/CuratedListDrawer';
 import { EnginesAndHardware } from './components/EnginesAndHardware';
 import { LiveTopLists } from './components/LiveTopLists';
 import { LineagesView } from './components/LineagesView';
 import { MasterCatalogView } from './components/MasterCatalogView';
+import { QuickJumpPalette } from './components/QuickJumpPalette';
 import { SimilarityMatrix } from './components/SimilarityMatrix';
 import { SparsityMap } from './components/SparsityMap';
 import { ThemeToggle } from './components/ThemeToggle';
+import { TabIcon } from './components/AtlasIcons';
 import {
   ExpertToggle,
   ProgressiveProvider,
-  StartHere,
+  StartHereButton,
 } from './components/ProgressiveDisclosure';
 import { DIFF_PRESETS, FAMILIES, MODELS, WEIGHT_CLASSES } from './data/moeAtlas';
 import veracityMeta from '../data/veracity.json';
 import { IS_STATIC_BUILD } from './utils/runtime';
+import {
+  buildAtlasHref,
+  isPlainLeftClick,
+  parseAtlasHash,
+  type AtlasLinkTarget,
+  type LineageFamilyId,
+} from './utils/atlasLinks';
 import type {
   AtlasTab,
   CuratedModel,
@@ -214,21 +223,34 @@ function mapFamilyToKey(familyLabel: string): FamilyKey {
 
 export default function App() {
   const initialPrefs = loadPrefs();
+  const initialHash = useMemo(
+    () => (typeof window !== 'undefined' ? parseAtlasHash(window.location.hash) : null),
+    []
+  );
   const [curatedModels, setCuratedModels] = useState<CuratedModel[]>(loadCuratedModels);
   const [isCuratedDrawerOpen, setIsCuratedDrawerOpen] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<AtlasTab>('catalog');
+  const [isQuickJumpOpen, setIsQuickJumpOpen] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState<AtlasTab>(() => initialHash?.tab ?? 'catalog');
+  const [lineageFamily, setLineageFamily] = useState<LineageFamilyId>(() => initialHash?.lineage ?? 'qwen');
+  const [navSeed, setNavSeed] = useState<{ nonce: number; target: AtlasLinkTarget | null }>({
+    nonce: initialHash ? 1 : 0,
+    target: initialHash,
+  });
   const [selectedModelId, setSelectedModelId] = useState<string>(() => {
     const initial = loadCuratedModels();
+    if (initialHash?.model && initial.some((m) => m.id === initialHash.model)) return initialHash.model;
     return initial.find((m) => m.id === 'deepseek-v41-flash')?.id ?? initial[0]?.id ?? '';
   });
 
   // Corrected default diff pairing: DeepSeek-V4.1-Flash vs Tencent Hy4 / Hy4.1 Flash
   const [modelAId, setModelAId] = useState<string>(() => {
     const initial = loadCuratedModels();
+    if (initialHash?.a && initial.some((m) => m.id === initialHash.a)) return initialHash.a;
     return initial.find((m) => m.id === 'deepseek-v41-flash')?.id ?? initial[0]?.id ?? '';
   });
   const [modelBId, setModelBId] = useState<string>(() => {
     const initial = loadCuratedModels();
+    if (initialHash?.b && initial.some((m) => m.id === initialHash.b)) return initialHash.b;
     return initial.find((m) => m.id === 'hy4-flash')?.id ?? initial[1]?.id ?? initial[0]?.id ?? '';
   });
   const [presets, setPresets] = useState<DiffPreset[]>(() => {
@@ -716,18 +738,65 @@ export default function App() {
     void syncLiveData(false);
   }, [syncLiveData]);
 
+  const applyNavTarget = useCallback(
+    (target: AtlasLinkTarget, pushHistory: boolean) => {
+      setActiveTab(target.tab);
+      if (target.model) setSelectedModelId(target.model);
+      if (target.a) setModelAId(target.a);
+      if (target.b) setModelBId(target.b);
+      if (target.lineage) setLineageFamily(target.lineage);
+      if (target.engine) setEngineId(target.engine);
+      setNavSeed((prev) => ({ nonce: prev.nonce + 1, target }));
+      if (pushHistory && typeof window !== 'undefined') {
+        const nextHash = buildAtlasHref(target);
+        if (window.location.hash !== nextHash) {
+          window.history.pushState(null, '', nextHash);
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    []
+  );
+
+  const navigateTo = useCallback(
+    (target: AtlasLinkTarget) => applyNavTarget(target, true),
+    [applyNavTarget]
+  );
+
+  // Browser Back / Forward support for hash hyperlinks
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseAtlasHash(window.location.hash);
+      if (parsed) applyNavTarget(parsed, false);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [applyNavTarget]);
+
+  // Global keyboard shortcut for Quick Jump palette (Cmd/Ctrl+K or `/` outside inputs)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
+      const inField = tag === 'input' || tag === 'textarea' || tag === 'select';
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsQuickJumpOpen((open) => !open);
+      } else if (!inField && !e.metaKey && !e.ctrlKey && !e.altKey && e.key === '/') {
+        e.preventDefault();
+        setIsQuickJumpOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const handleCompareModelWithPeer = (modelId: string) => {
-    setModelAId(modelId);
-    setModelBId(getPeerForModel(modelId, curatedModels));
-    setActiveTab('compare');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const peerId = getPeerForModel(modelId, curatedModels);
+    navigateTo({ tab: 'compare', a: modelId, b: peerId });
   };
 
   const handleComparePair = (idA: string, idB: string) => {
-    setModelAId(idA);
-    setModelBId(idB);
-    setActiveTab('compare');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    navigateTo({ tab: 'compare', a: idA, b: idB });
   };
 
   const chapterHeading: Record<AtlasTab, { kicker: string; title: string; subtitle: string }> = {
@@ -784,37 +853,60 @@ export default function App() {
       <header className="sticky top-0 z-40 bg-canvas/95 backdrop-blur-sm border-b border-border-hairline">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single-line brand wordmark */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('catalog')}
-            className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-ink whitespace-nowrap shrink-0 cursor-pointer"
+          <a
+            href={buildAtlasHref({ tab: 'catalog' })}
+            onClick={(e) => {
+              if (isPlainLeftClick(e)) {
+                e.preventDefault();
+                navigateTo({ tab: 'catalog' });
+              }
+            }}
+            className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-ink whitespace-nowrap shrink-0"
           >
             Inference &amp; Model Atlas
-          </button>
+          </a>
 
-          {/* Zone 2: 5 concise single-line text nav links */}
-          <nav className="hidden md:flex items-center gap-6 text-sm" aria-label="Primary navigation">
+          {/* Zone 2: Real hyperlink navigation tabs */}
+          <nav className="hidden md:flex items-center gap-3.5 lg:gap-5 text-sm" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => {
               const active = activeTab === item.id;
               return (
-                <button
+                <a
                   key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`py-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer border-b-2 ${
+                  href={buildAtlasHref({ tab: item.id })}
+                  onClick={(e) => {
+                    if (isPlainLeftClick(e)) {
+                      e.preventDefault();
+                      navigateTo({ tab: item.id });
+                    }
+                  }}
+                  aria-current={active ? 'page' : undefined}
+                  className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 inline-flex items-center gap-1.5 ${
                     active
                       ? 'border-lapis text-ink font-semibold'
                       : 'border-transparent text-ink-secondary hover:text-ink font-medium'
                   }`}
                 >
+                  <TabIcon tab={item.id} className={`w-3.5 h-3.5 shrink-0 ${active ? 'opacity-90' : 'opacity-65'}`} />
                   {item.label}
-                </button>
+                </a>
               );
             })}
           </nav>
 
-          {/* Zone 3: theme toggle + 1 primary action */}
+          {/* Zone 3: quick jump + theme toggle + primary action */}
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsQuickJumpOpen(true)}
+              aria-label="Quick jump and search across atlas"
+              title="Jump anywhere across views, models, lineages & engines (⌘K or /)"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border-hairline bg-canvas hover:border-border-strong text-xs text-ink-secondary hover:text-ink transition-colors cursor-pointer shrink-0"
+            >
+              <Search className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden lg:inline">Jump</span>
+              <span className="hidden xl:inline font-mono text-[10px] text-ink-muted">⌘K</span>
+            </button>
             <ThemeToggle />
             <button
               type="button"
@@ -822,7 +914,7 @@ export default function App() {
                 if (!IS_STATIC_BUILD) {
                   void syncLiveData(true);
                 }
-                setActiveTab('top');
+                navigateTo({ tab: 'top' });
               }}
               disabled={isSyncing}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ink text-ink-contrast text-xs font-medium hover:bg-ink-hover disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
@@ -847,7 +939,10 @@ export default function App() {
                 <span className="font-mono tabular-nums text-ink-secondary">{formatUtcStamp(veracityMeta.lastCheckedAt)}</span>
               </span>
             </div>
-            <ExpertToggle />
+            <div className="flex items-center gap-2 shrink-0">
+              <StartHereButton onNavigate={(tab) => navigateTo({ tab })} />
+              <ExpertToggle />
+            </div>
           </div>
         </div>
 
@@ -857,16 +952,23 @@ export default function App() {
             {NAV_ITEMS.map((item) => {
               const active = activeTab === item.id;
               return (
-                <button
+                <a
                   key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`text-xs whitespace-nowrap shrink-0 pb-0.5 border-b-2 cursor-pointer ${
+                  href={buildAtlasHref({ tab: item.id })}
+                  onClick={(e) => {
+                    if (isPlainLeftClick(e)) {
+                      e.preventDefault();
+                      navigateTo({ tab: item.id });
+                    }
+                  }}
+                  aria-current={active ? 'page' : undefined}
+                  className={`text-xs whitespace-nowrap shrink-0 pb-0.5 border-b-2 inline-flex items-center gap-1 ${
                     active ? 'border-lapis text-ink font-semibold' : 'border-transparent text-ink-secondary'
                   }`}
                 >
+                  <TabIcon tab={item.id} className={`w-3 h-3 shrink-0 ${active ? 'opacity-90' : 'opacity-65'}`} />
                   {item.label}
-                </button>
+                </a>
               );
             })}
           </div>
@@ -933,9 +1035,6 @@ export default function App() {
           )}
         </div>
 
-        {/* Light start-here learning path (Overview only) */}
-        {activeTab === 'map' && <StartHere onNavigate={(tab) => setActiveTab(tab)} />}
-
         {/* Active View */}
         {activeTab === 'catalog' && (
           <MasterCatalogView
@@ -944,6 +1043,8 @@ export default function App() {
             isLoadingLive={isSyncing}
             onOpenCuratedManager={() => setIsCuratedDrawerOpen(true)}
             onCompareModel={handleCompareModelWithPeer}
+            onNavigate={navigateTo}
+            linkSeed={navSeed.target?.tab === 'catalog' ? { nonce: navSeed.nonce, target: navSeed.target } : null}
             quantId={quantId}
             contextLength={contextLength}
             hardwareId={hardwareId}
@@ -960,8 +1061,14 @@ export default function App() {
             curatedModels={curatedModels}
             onOpenCuratedManager={() => setIsCuratedDrawerOpen(true)}
             selectedModelId={selectedModelId}
-            onSelectModel={setSelectedModelId}
+            onSelectModel={(id) => {
+              setSelectedModelId(id);
+              if (typeof window !== 'undefined') {
+                window.history.replaceState(null, '', buildAtlasHref({ tab: 'map', model: id }));
+              }
+            }}
             onCompareModel={handleCompareModelWithPeer}
+            onNavigate={navigateTo}
             quantId={quantId}
             contextLength={contextLength}
             hardwareId={hardwareId}
@@ -979,8 +1086,19 @@ export default function App() {
             onOpenCuratedManager={() => setIsCuratedDrawerOpen(true)}
             modelAId={modelAId}
             modelBId={modelBId}
-            onChangeModelA={setModelAId}
-            onChangeModelB={setModelBId}
+            onChangeModelA={(id) => {
+              setModelAId(id);
+              if (typeof window !== 'undefined') {
+                window.history.replaceState(null, '', buildAtlasHref({ tab: 'compare', a: id, b: modelBId }));
+              }
+            }}
+            onChangeModelB={(id) => {
+              setModelBId(id);
+              if (typeof window !== 'undefined') {
+                window.history.replaceState(null, '', buildAtlasHref({ tab: 'compare', a: modelAId, b: id }));
+              }
+            }}
+            onNavigate={navigateTo}
             quantId={quantId}
             onChangeQuant={setQuantId}
             contextLength={contextLength}
@@ -1013,7 +1131,19 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'qwen' && <LineagesView onOpenCompare={handleCompareModelWithPeer} />}
+        {activeTab === 'qwen' && (
+          <LineagesView
+            selectedFamily={lineageFamily}
+            onSelectFamily={(fam) => {
+              setLineageFamily(fam);
+              if (typeof window !== 'undefined') {
+                window.history.replaceState(null, '', buildAtlasHref({ tab: 'qwen', lineage: fam }));
+              }
+            }}
+            onOpenCompare={handleCompareModelWithPeer}
+            onNavigate={navigateTo}
+          />
+        )}
 
         {activeTab === 'top' && (
           <LiveTopLists
@@ -1039,8 +1169,10 @@ export default function App() {
             hardwarePresets={hardwarePresets}
             activeHardwarePresetId={activeHardwarePresetId}
             onApplyHardwarePreset={handleApplyHardwarePreset}
-            onOpenEnginesTab={() => setActiveTab('engines')}
+            onOpenEnginesTab={() => navigateTo({ tab: 'engines' })}
             onInspectCurated={handleCompareModelWithPeer}
+            onNavigate={navigateTo}
+            linkSeed={navSeed.target?.tab === 'top' ? { nonce: navSeed.nonce, target: navSeed.target } : null}
           />
         )}
 
@@ -1048,6 +1180,8 @@ export default function App() {
           <EnginesAndHardware
             curatedModels={curatedModels}
             liveData={liveData}
+            onNavigate={navigateTo}
+            linkSeed={navSeed.target?.tab === 'engines' ? { nonce: navSeed.nonce, target: navSeed.target } : null}
             quantId={quantId}
             onChangeQuant={setQuantId}
             contextLength={contextLength}
@@ -1094,6 +1228,14 @@ export default function App() {
         onRestoreDefaults={handleRestoreDefaultModels}
         onExportWorkspace={handleExportWorkspace}
         onImportWorkspace={handleImportWorkspace}
+      />
+
+      <QuickJumpPalette
+        isOpen={isQuickJumpOpen}
+        onClose={() => setIsQuickJumpOpen(false)}
+        curatedModels={curatedModels}
+        liveData={liveData}
+        onNavigate={navigateTo}
       />
 
       {/* Quiet Editorial Footer */}

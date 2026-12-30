@@ -5,6 +5,7 @@ import type { CuratedModel, HardwareId, HardwareTarget, QuantId, TechniqueId } f
 import { findClosestPeers } from '../utils/quantMath';
 import { ARCH_TYPE_LABELS, getModelArchType, getModelOpenness, OPENNESS_LABELS } from './CuratedListDrawer';
 import { DraftersMatrix } from './DraftersMatrix';
+import { Hint } from './ProgressiveDisclosure';
 
 interface SimilarityMatrixProps {
   curatedModels: CuratedModel[];
@@ -372,8 +373,9 @@ export const SimilarityMatrix: React.FC<SimilarityMatrixProps> = ({
         <section className="bg-surface border border-border-hairline rounded-xl p-5 sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4 pb-3 border-b border-border-hairline">
             <div>
-              <h3 className="font-serif text-lg font-medium text-ink">
+              <h3 className="font-serif text-lg font-medium text-ink inline-flex items-center gap-1.5">
                 Closest Architectural Peers to {peerTarget.name}
+                <Hint termKey="peer-parity" />
               </h3>
               <p className="text-xs text-ink-muted mt-0.5">
                 Weighted overlap across the 8 core innovations, breaking ties by matching weight class.

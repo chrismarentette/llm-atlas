@@ -7,7 +7,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { ChevronDown, Info, SlidersHorizontal, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ChevronDown, HelpCircle, Info, SlidersHorizontal, X } from 'lucide-react';
 import { GLOSSARY, type GlossaryKey } from '../data/glossary';
 
 const STORAGE_KEY = 'llm-atlas-progressive-v1';
@@ -287,76 +288,165 @@ export const WhyCompared: React.FC<{ children: React.ReactNode; className?: stri
   </p>
 );
 
-/** Light "start here" learning path for newcomers on the Overview tab. */
-export const StartHere: React.FC<{ onNavigate: (tab: 'map' | 'compare' | 'top' | 'qwen' | 'engines') => void }> = ({
-  onNavigate,
-}) => {
-  const { isSectionOpen, toggleSection } = useProgressive();
-  const open = isSectionOpen('start-here', true);
-  const steps: Array<{ title: string; body: string; action: string; tab: 'map' | 'compare' | 'top' | 'qwen' | 'engines' }> = [
+/** Compact header "New here?" button opening a dismissible 4-step walkthrough & tips dialog. */
+export const StartHereButton: React.FC<{
+  onNavigate: (tab: 'map' | 'compare' | 'top' | 'qwen' | 'engines' | 'catalog') => void;
+}> = ({ onNavigate }) => {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  const steps: Array<{
+    title: string;
+    body: string;
+    action: string;
+    tab: 'catalog' | 'map' | 'compare' | 'top' | 'qwen' | 'engines';
+  }> = [
     {
-      title: '1 · Read one model card',
-      body: 'Pick a point on the map. The plain-English line says what kind of model it is; hover the dotted terms for jargon.',
-      action: 'Stay on map',
+      title: '1 · Browse & filter the Master View',
+      body: 'Start in Master View to search local, open-weight, and closed models side by side. Click column headers to sort, and check Origin badges to spot derivatives.',
+      action: 'Open Master View',
+      tab: 'catalog',
+    },
+    {
+      title: '2 · Read one model card on the Map',
+      body: 'Pick any point on the Architecture Map to see total vs. active compute and plain-English takeaways. Click dotted terms for quick jargon hints.',
+      action: 'Open Architecture Map',
       tab: 'map',
     },
     {
-      title: '2 · Compare a matched pair',
-      body: 'Compare two models in the same weight class to see where active compute and memory really differ.',
+      title: '3 · Compare a matched pair',
+      body: 'Compare two models in the same weight class to see where active compute, offload, and memory budgets really differ.',
       action: 'Open Compare',
       tab: 'compare',
     },
     {
-      title: '3 · Check what fits your machine',
-      body: 'Use the Engines tab to pick a quant, context size, and hardware to see rough VRAM and speed.',
+      title: '4 · Check what fits your machine',
+      body: 'Use Engines to pick a quant, context length, and hardware rig for rough VRAM and tok/s estimates, or open Lineages to follow family evolution.',
       action: 'Open Engines',
       tab: 'engines',
     },
-    {
-      title: '4 · Follow how a family evolved',
-      body: 'Lineages show the short “why” behind each generation — what changed and why it mattered.',
-      action: 'Open Lineages',
-      tab: 'qwen',
-    },
   ];
 
+  const jump = (tab: 'catalog' | 'map' | 'compare' | 'top' | 'qwen' | 'engines') => {
+    onNavigate(tab);
+    setOpen(false);
+  };
+
   return (
-    <section className="bg-surface border border-border-hairline rounded-xl">
-      <div className="flex items-center justify-between gap-3 px-4 py-3">
-        <div>
-          <h2 className="font-serif text-base font-medium text-ink">New here? Start with these four steps</h2>
-          <p className="text-[11px] text-ink-muted mt-0.5">
-            Simple by default — turn on “Show all technical fields” in the header any time for the full depth.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => toggleSection('start-here', true)}
-          aria-expanded={open}
-          className="text-xs text-ink-muted hover:text-ink cursor-pointer whitespace-nowrap"
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        className="inline-flex items-center gap-1 rounded-full border border-border-hairline bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:border-border-strong hover:text-ink transition-colors cursor-pointer whitespace-nowrap"
+      >
+        <HelpCircle className="w-3 h-3" aria-hidden="true" />
+        New here?
+      </button>
+
+      {open && typeof document !== 'undefined' && createPortal(
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center pt-20 sm:pt-24 pb-8 px-4 bg-scrim backdrop-blur-[2px] overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label="How to use Inference and Model Atlas"
+          onClick={() => setOpen(false)}
         >
-          {open ? 'Hide' : 'Show'}
-        </button>
-      </div>
-      {open && (
-        <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 px-4 pb-4">
-          {steps.map((s) => (
-            <li key={s.title} className="bg-canvas border border-border-hairline rounded-lg p-3">
-              <div className="text-xs font-semibold text-ink">{s.title}</div>
-              <p className="text-[11px] text-ink-secondary leading-relaxed mt-1">{s.body}</p>
-              {s.tab !== 'map' && (
-                <button
-                  type="button"
-                  onClick={() => onNavigate(s.tab)}
-                  className="mt-2 text-[11px] font-medium text-lapis hover:underline cursor-pointer"
-                >
-                  {s.action} →
-                </button>
-              )}
-            </li>
-          ))}
-        </ol>
+          <div
+            className="w-full max-w-2xl bg-surface border border-border-strong rounded-2xl shadow-2xl overflow-hidden my-auto sm:my-0 max-h-[calc(100vh-7.5rem)] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-border-hairline">
+              <div>
+                <h2 className="font-serif text-xl font-medium text-ink">
+                  New here? Start with these four steps
+                </h2>
+                <p className="text-xs text-ink-secondary mt-0.5">
+                  Simple by default — turn on “Show all technical fields” in the header any time for full depth.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close help dialog"
+                className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 overflow-y-auto">
+              <ol className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {steps.map((s) => (
+                  <li key={s.title} className="bg-canvas border border-border-hairline rounded-xl p-3.5">
+                    <div className="text-xs font-semibold text-ink">{s.title}</div>
+                    <p className="text-[11px] text-ink-secondary leading-relaxed mt-1">{s.body}</p>
+                    <button
+                      type="button"
+                      onClick={() => jump(s.tab)}
+                      className="mt-2 text-[11px] font-medium text-lapis hover:underline cursor-pointer"
+                    >
+                      {s.action} →
+                    </button>
+                  </li>
+                ))}
+              </ol>
+
+              <div className="bg-canvas border border-border-hairline rounded-xl px-4 py-3 text-[11px] text-ink-secondary space-y-1.5">
+                <div className="font-semibold text-ink">Quick interface tips</div>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 list-disc list-inside">
+                  <li>
+                    <strong className="text-ink">Smart search:</strong> try typos or dotless versions (
+                    <code className="font-mono text-ink">deepseek 41</code>), reject with{' '}
+                    <code className="font-mono text-ink">-closed</code>, or use{' '}
+                    <code className="font-mono text-ink">OR</code>.
+                  </li>
+                  <li>
+                    <strong className="text-ink">Quick jump:</strong> press{' '}
+                    <code className="font-mono text-ink">⌘K</code> / <code className="font-mono text-ink">/</code> to
+                    jump straight to any model, engine, or lineage.
+                  </li>
+                  <li>
+                    <strong className="text-ink">Real links:</strong> tabs, families, base models, and engines are
+                    hash links (Back/Forward and new-tab click work).
+                  </li>
+                  <li>
+                    <strong className="text-ink">Sortable tables:</strong> click column headers in Master View, Top
+                    Lists, Weight-Class Groups, or Engines to reorder.
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="px-5 py-3 border-t border-border-hairline bg-canvas/60 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => jump('qwen')}
+                className="text-xs font-medium text-lapis hover:underline cursor-pointer"
+              >
+                Explore Family Lineages →
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="px-3.5 py-1.5 rounded-lg bg-ink text-ink-contrast text-xs font-medium hover:bg-ink-hover transition-colors cursor-pointer"
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
-    </section>
+    </>
   );
 };

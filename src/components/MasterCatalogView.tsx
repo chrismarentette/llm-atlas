@@ -1,6 +1,8 @@
-import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, ExternalLink, Search } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, ExternalLink, X } from 'lucide-react';
 import veracityMeta from '../../data/veracity.json';
+import { Hint } from './ProgressiveDisclosure';
+import { AccessIcon, OriginIcon, TabIcon } from './AtlasIcons';
 import { WEIGHT_CLASSES } from '../data/moeAtlas';
 import type {
   CuratedModel,
@@ -39,11 +41,38 @@ import {
   formatPrice,
   safeExternalHref,
 } from '../utils/quantMath';
+import {
+  buildAtlasHref,
+  extractBaseQueryToken,
+  isPlainLeftClick,
+  resolveLineageForFamily,
+  type AtlasLinkTarget,
+} from '../utils/atlasLinks';
+import { matchFuzzyQuery, parseSearchQuery } from '../utils/fuzzySearch';
+import { SmartSearchBar } from './SmartSearchBar';
 
 type AccessFacet = 'all' | ModelAccess;
 type WeightFacet = 'all' | WeightClassId | 'undisclosed';
 type SourceFacet = 'all' | 'curated' | 'live';
 type OriginFacet = 'all' | 'original' | 'derived-any' | 'joint-or-cross' | 'quant-repack' | 'unknown';
+type CatalogSortKey = 'default' | 'name' | 'family' | 'class' | 'params' | 'context' | 'price' | 'source';
+
+const SORT_LABELS: Record<Exclude<CatalogSortKey, 'default'>, string> = {
+  name: 'Model',
+  family: 'Family',
+  class: 'Class / Modality',
+  params: 'Params',
+  context: 'Context',
+  price: '$/1M Blend',
+  source: 'Source',
+};
+
+const SOURCE_ORDER: Record<UnifiedModelRow['originType'], number> = {
+  'curated+live': 0,
+  curated: 1,
+  openrouter: 2,
+  huggingface: 3,
+};
 
 interface MasterCatalogViewProps {
   curatedModels: CuratedModel[];
@@ -51,6 +80,8 @@ interface MasterCatalogViewProps {
   isLoadingLive: boolean;
   onOpenCuratedManager: () => void;
   onCompareModel: (curatedId: string) => void;
+  onNavigate?: (target: AtlasLinkTarget) => void;
+  linkSeed?: { nonce: number; target: AtlasLinkTarget } | null;
   quantId: QuantId;
   contextLength: number;
   hardwareId: HardwareId;
@@ -105,8 +136,9 @@ function AccessBadge({ access }: { access: ModelAccess }) {
   return (
     <span
       title={ACCESS_DESCRIPTIONS[access]}
-      className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium leading-none whitespace-nowrap ${tone}`}
+      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium leading-none whitespace-nowrap ${tone}`}
     >
+      <AccessIcon access={access} />
       {ACCESS_LABELS[access]}
     </span>
   );
@@ -117,8 +149,9 @@ function OriginBadge({ derivation }: { derivation: ModelDerivation }) {
   return (
     <span
       title={`${ORIGIN_LABELS[kind]}${derivation.inferred ? ' (inferred from ID)' : ''}: ${derivation.note ?? ORIGIN_DESCRIPTIONS[kind]}`}
-      className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium leading-none whitespace-nowrap ${ORIGIN_BADGE_STYLES[kind]}`}
+      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium leading-none whitespace-nowrap ${ORIGIN_BADGE_STYLES[kind]}`}
     >
+      <OriginIcon kind={kind} />
       {ORIGIN_SHORT_LABELS[kind]}
       {derivation.inferred && kind !== 'unknown' ? '*' : ''}
     </span>
@@ -135,6 +168,8 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
   isLoadingLive,
   onOpenCuratedManager,
   onCompareModel,
+  onNavigate,
+  linkSeed,
   quantId,
   contextLength,
   hardwareId,
@@ -151,8 +186,21 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
   const [sourceFilter, setSourceFilter] = useState<SourceFacet>('all');
   const [originFilter, setOriginFilter] = useState<OriginFacet>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [sortKey, setSortKey] = useState<CatalogSortKey>('default');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!linkSeed) return;
+    const t = linkSeed.target;
+    if (t.q !== undefined) setSearchQuery(t.q);
+    if (t.family !== undefined) setFamilyFilter(t.family || 'all');
+    if (t.origin !== undefined) setOriginFilter((t.origin as OriginFacet) || 'all');
+    if (t.access !== undefined) setAccessFilter((t.access as AccessFacet) || 'all');
+    if (t.source !== undefined) setSourceFilter((t.source as SourceFacet) || 'all');
+    setCollapsedSections({});
+  }, [linkSeed]);
 
   const unifiedRows = useMemo(
     () =>
@@ -201,9 +249,12 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
       .map(([family, count]) => ({ family, count }));
   }, [unifiedRows]);
 
-  const filteredRows = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return unifiedRows.filter((row) => {
+  const parsedQuery = useMemo(() => parseSearchQuery(searchQuery), [searchQuery]);
+  const hasSearchQuery = parsedQuery.includes.length > 0 || parsedQuery.excludes.length > 0;
+
+  const { filteredRows, scoreMap } = useMemo(() => {
+    const scores = new Map<string, number>();
+    const rows = unifiedRows.filter((row) => {
       if (accessFilter !== 'all' && row.access !== accessFilter) return false;
       if (familyFilter !== 'all' && row.family !== familyFilter) return false;
       if (weightFilter === 'undisclosed' && row.weightClass !== null) return false;
@@ -224,26 +275,77 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
       }
       if (originFilter === 'quant-repack' && row.derivation.kind !== 'quant-repack') return false;
       if (originFilter === 'unknown' && row.derivation.kind !== 'unknown') return false;
-      if (q) {
-        const hay = [
-          row.displayName,
-          row.family,
-          row.provider ?? '',
-          row.hosting ?? '',
-          row.licenseNote ?? '',
-          row.formats.join(' '),
-          ACCESS_LABELS[row.access],
-          ORIGIN_LABELS[row.derivation.kind],
-          row.derivation.baseModel ?? '',
-          row.derivation.baseMaker ?? '',
-        ]
-          .join(' ')
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
+      if (hasSearchQuery) {
+        const res = matchFuzzyQuery(parsedQuery, {
+          primary: `${row.displayName} ${row.openrouterId ?? ''} ${row.huggingfaceId ?? ''}`,
+          text: [
+            row.family,
+            row.provider ?? '',
+            row.hosting ?? '',
+            row.licenseNote ?? '',
+            row.license ?? '',
+            row.formats.join(' '),
+            ACCESS_LABELS[row.access],
+            ORIGIN_LABELS[row.derivation.kind],
+            ORIGIN_SHORT_LABELS[row.derivation.kind],
+            row.derivation.baseModel ?? '',
+            row.derivation.baseMaker ?? '',
+            row.derivation.note ?? '',
+            row.isMoE ? 'moe sparse' : 'dense',
+            row.originType,
+          ].join(' '),
+          fields: {
+            family: row.family,
+            maker: `${row.provider ?? ''} ${row.derivation.baseMaker ?? ''}`,
+            provider: row.provider ?? '',
+            hosting: row.hosting ?? '',
+            origin: `${row.derivation.kind} ${ORIGIN_LABELS[row.derivation.kind]} ${ORIGIN_SHORT_LABELS[row.derivation.kind]} ${needsOriginCallout(row.derivation) ? 'derived' : 'original'}`,
+            base: `${row.derivation.baseModel ?? ''} ${row.derivation.baseMaker ?? ''}`,
+            access: `${row.access} ${ACCESS_LABELS[row.access]}`,
+            format: row.formats.join(' '),
+            formats: row.formats.join(' '),
+            license: `${row.license ?? ''} ${row.licenseNote ?? ''}`,
+            source: row.originType,
+            modality: row.modality,
+            class: row.weightClass ?? 'undisclosed',
+            type: row.isMoE ? 'moe sparse' : 'dense',
+          },
+        });
+        if (!res.matched) return false;
+        scores.set(row.key, res.score);
       }
       return true;
     });
-  }, [unifiedRows, accessFilter, familyFilter, weightFilter, modalityFilter, sourceFilter, originFilter, searchQuery]);
+    return { filteredRows: rows, scoreMap: scores };
+  }, [
+    unifiedRows,
+    accessFilter,
+    familyFilter,
+    weightFilter,
+    modalityFilter,
+    sourceFilter,
+    originFilter,
+    hasSearchQuery,
+    parsedQuery,
+  ]);
+
+  const toggleSort = (key: Exclude<CatalogSortKey, 'default'>) => {
+    if (sortKey === key) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortKey(key);
+      setSortDir(key === 'name' || key === 'family' || key === 'class' || key === 'price' || key === 'source' ? 'asc' : 'desc');
+    }
+  };
+
+  const renderSortIcon = (key: Exclude<CatalogSortKey, 'default'>) => {
+    if (sortKey !== key) return <ArrowUpDown className="w-3 h-3 inline ml-1 opacity-45" aria-hidden="true" />;
+    return sortDir === 'asc' ? (
+      <ArrowUp className="w-3 h-3 inline ml-1 text-lapis" aria-hidden="true" />
+    ) : (
+      <ArrowDown className="w-3 h-3 inline ml-1 text-lapis" aria-hidden="true" />
+    );
+  };
 
   const groupedRows = useMemo(() => {
     const groups: Record<ModelAccess, UnifiedModelRow[]> = {
@@ -251,17 +353,57 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
       'api-open': [],
       'closed-api': [],
     };
+    const getSortVal = (row: UnifiedModelRow): string | number | null => {
+      switch (sortKey) {
+        case 'name':
+          return row.displayName.toLowerCase();
+        case 'family':
+          return row.family.toLowerCase();
+        case 'class':
+          return row.weightClass ?? null;
+        case 'params':
+          return row.totalB;
+        case 'context':
+          return row.contextLength;
+        case 'price':
+          return row.blendedPricePerM;
+        case 'source':
+          return SOURCE_ORDER[row.originType];
+        case 'default':
+        default:
+          return null;
+      }
+    };
+
     for (const row of filteredRows) groups[row.access].push(row);
     for (const key of ACCESS_ORDER) {
       groups[key].sort((a, b) => {
-        const at = a.totalB ?? -1;
-        const bt = b.totalB ?? -1;
-        if (bt !== at) return bt - at;
-        return a.displayName.localeCompare(b.displayName);
+        if (sortKey === 'default') {
+          if (hasSearchQuery) {
+            const sa = scoreMap.get(a.key) ?? 0;
+            const sb = scoreMap.get(b.key) ?? 0;
+            if (sb !== sa) return sb - sa;
+          }
+          const at = a.totalB ?? -1;
+          const bt = b.totalB ?? -1;
+          if (bt !== at) return bt - at;
+          return a.displayName.localeCompare(b.displayName);
+        }
+        const va = getSortVal(a);
+        const vb = getSortVal(b);
+        if (va === null && vb === null) return a.displayName.localeCompare(b.displayName);
+        if (va === null) return 1;
+        if (vb === null) return -1;
+        if (typeof va === 'string' && typeof vb === 'string') {
+          const cmp = va.localeCompare(vb);
+          return cmp !== 0 ? (sortDir === 'asc' ? cmp : -cmp) : a.displayName.localeCompare(b.displayName);
+        }
+        const diff = Number(va) - Number(vb);
+        return diff !== 0 ? (sortDir === 'asc' ? diff : -diff) : a.displayName.localeCompare(b.displayName);
       });
     }
     return groups;
-  }, [filteredRows]);
+  }, [filteredRows, hasSearchQuery, scoreMap, sortKey, sortDir]);
 
   const visibleSections = ACCESS_ORDER.filter(
     (access) => accessFilter === 'all' || access === accessFilter
@@ -301,8 +443,134 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
     }
   };
 
+  const WELCOME_KEY = 'atlas-master-welcome-dismissed-v1';
+  const [welcomeDismissed, setWelcomeDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(WELCOME_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const setWelcomeHidden = (hidden: boolean) => {
+    setWelcomeDismissed(hidden);
+    try {
+      if (hidden) localStorage.setItem(WELCOME_KEY, '1');
+      else localStorage.removeItem(WELCOME_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const SECTION_GUIDE: Array<{
+    tab: 'catalog' | 'map' | 'compare' | 'matrix' | 'qwen' | 'top' | 'engines';
+    label: string;
+    desc: string;
+  }> = [
+    {
+      tab: 'catalog',
+      label: 'Master View',
+      desc: 'Browse, sort, and filter every local, open-weight, and closed model in one place — and spot derivatives via Origin tags.',
+    },
+    {
+      tab: 'map',
+      label: 'Architecture Map',
+      desc: 'Plot total vs. active size to quickly see which sparse models deliver big knowledge on less compute.',
+    },
+    {
+      tab: 'compare',
+      label: 'Compare',
+      desc: 'Put two peers side by side or group models by weight class to inspect real memory, speed, and design trade-offs.',
+    },
+    {
+      tab: 'matrix',
+      label: 'Matrix',
+      desc: 'See which models share key techniques — compressed attention, memory offload, looped depth, and drafters.',
+    },
+    {
+      tab: 'qwen',
+      label: 'Lineages',
+      desc: 'Follow how major model families evolved across versions and separate original releases from derived branches.',
+    },
+    {
+      tab: 'top',
+      label: 'Top Lists',
+      desc: 'Rank live models by cost-to-value, context window, family summary, and fit on your saved hardware.',
+    },
+    {
+      tab: 'engines',
+      label: 'Engines',
+      desc: 'Pick an inference runtime, quant, and hardware rig to estimate VRAM usage, memory offload, and tok/s speed.',
+    },
+  ];
+
   return (
     <div className="space-y-6">
+      {/* Plain-English welcome & section guide */}
+      {!welcomeDismissed && (
+        <section
+          aria-label="Welcome and section guide"
+          className="bg-surface border border-border-hairline rounded-xl p-4 sm:p-5 space-y-3.5"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1 max-w-3xl">
+              <h2 className="font-serif text-lg sm:text-xl font-medium text-ink tracking-tight">
+                Welcome — what each section is for
+              </h2>
+              <p className="text-xs text-ink-secondary leading-relaxed">
+                This atlas helps you tell what a model actually is, how big it runs, whether it is original or built
+                on someone else’s weights, and what hardware fits it. Click any section below to jump straight there,
+                or tap any <span className="font-medium text-ink">i</span> icon for a plain-English hint.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setWelcomeHidden(true)}
+              aria-label="Hide welcome section guide"
+              title="Hide section guide"
+              className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted transition-colors cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {SECTION_GUIDE.map((item) => {
+              const isCurrent = item.tab === 'catalog';
+              return (
+                <a
+                  key={item.tab}
+                  href={buildAtlasHref({ tab: item.tab })}
+                  onClick={(e) => {
+                    if (!isPlainLeftClick(e)) return;
+                    e.preventDefault();
+                    if (!isCurrent && onNavigate) onNavigate({ tab: item.tab });
+                  }}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  className={`group rounded-lg border p-3 transition-colors block ${
+                    isCurrent
+                      ? 'bg-lapis-soft/60 border-lapis/30'
+                      : 'bg-canvas border-border-hairline hover:border-border-strong'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`text-xs font-semibold inline-flex items-center gap-1.5 ${isCurrent ? 'text-lapis' : 'text-ink group-hover:text-lapis'}`}>
+                      <TabIcon tab={item.tab} className={`w-3.5 h-3.5 shrink-0 ${isCurrent ? 'opacity-90' : 'opacity-65'}`} />
+                      {item.label}
+                    </span>
+                    {isCurrent ? (
+                      <span className="text-[10px] font-medium text-lapis">You are here</span>
+                    ) : (
+                      <ArrowRight className="w-3 h-3 text-ink-muted group-hover:text-lapis transition-colors" aria-hidden="true" />
+                    )}
+                  </div>
+                  <p className="text-[11px] text-ink-secondary leading-relaxed mt-1">{item.desc}</p>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Summary strip */}
       <div className="bg-surface border border-border-hairline rounded-xl p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -331,13 +599,24 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
                 {formatUtcStamp(veracityMeta.lastCheckedAt)}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={onOpenCuratedManager}
-              className="text-lapis hover:underline cursor-pointer"
-            >
-              Curated list: {curatedModels.length} entries (edit)
-            </button>
+            <div className="flex items-center justify-end gap-3">
+              {welcomeDismissed && (
+                <button
+                  type="button"
+                  onClick={() => setWelcomeHidden(false)}
+                  className="text-ink-secondary hover:text-ink underline cursor-pointer"
+                >
+                  Show section guide
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenCuratedManager}
+                className="text-lapis hover:underline cursor-pointer"
+              >
+                Curated list: {curatedModels.length} entries (edit)
+              </button>
+            </div>
           </div>
         </div>
 
@@ -375,19 +654,6 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search
-                className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search model, family, hosting…"
-                className="bg-canvas border border-border-hairline rounded-lg pl-8 pr-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-lapis focus:outline-none w-52 sm:w-64"
-              />
-            </div>
             <select
               aria-label="Filter by family"
               value={familyFilter}
@@ -451,11 +717,55 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
           </div>
         </div>
 
+        <SmartSearchBar
+          value={searchQuery}
+          onChange={setSearchQuery}
+          ariaLabel="Search master catalog with fuzzy and exclusion operators"
+          placeholder="Fuzzy search or reject: e.g. deepsek, qwen -closed, origin:derived, base:qwen3.8-27b…"
+          quickChips={[
+            { label: '-closed', token: '-closed', tone: 'exclude' },
+            { label: '-origin:quant-repack', token: '-origin:quant-repack', tone: 'exclude' },
+            { label: 'origin:derived', token: 'origin:derived', tone: 'include' },
+            { label: 'qwen3.8-27b', token: 'qwen3.8-27b', tone: 'include' },
+            { label: 'qwen OR deepseek', token: 'qwen OR deepseek', tone: 'include' },
+          ]}
+          syntaxExamples={[
+            'qwen -closed',
+            'deepsek (fuzzy)',
+            'origin:derived',
+            '-origin:quant-repack',
+            'base:qwen3.8-27b',
+            'ornith OR edge0',
+          ]}
+        />
+
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border-hairline text-[11px] text-ink-muted">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>
               Showing <strong className="text-ink">{filteredRows.length}</strong> of {unifiedRows.length} unified
               rows{activeFilterCount > 0 ? ` · ${activeFilterCount} facet${activeFilterCount === 1 ? '' : 's'} active` : ''}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span>Sort:</span>
+              <strong className="text-ink-secondary font-medium">
+                {sortKey === 'default'
+                  ? hasSearchQuery
+                    ? 'Relevance'
+                    : 'Params (desc)'
+                  : `${SORT_LABELS[sortKey]} (${sortDir})`}
+              </strong>
+              {sortKey !== 'default' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSortKey('default');
+                    setSortDir('desc');
+                  }}
+                  className="text-lapis hover:underline cursor-pointer"
+                >
+                  reset
+                </button>
+              )}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -476,6 +786,17 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
               {allCollapsed ? 'Expand all sections' : 'Collapse all sections'}
             </button>
           </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border-hairline text-[11px] text-ink-muted">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-medium text-ink-secondary">Quick glossary:</span>
+            <span className="inline-flex items-center gap-1">Access <Hint termKey="openness" /></span>
+            <span className="inline-flex items-center gap-1">Origin <Hint termKey="origin-derivation" /></span>
+            <span className="inline-flex items-center gap-1">Active / Total <Hint termKey="active-params" /></span>
+            <span className="inline-flex items-center gap-1">$/1M Blend <Hint termKey="blended-price" /></span>
+            <span className="inline-flex items-center gap-1">W / Ctx / $ Provenance <Hint termKey="provenance" /></span>
+          </div>
+          <span className="text-[11px] text-ink-muted">Click any column header to sort</span>
         </div>
       </div>
 
@@ -534,14 +855,56 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse min-w-[1040px]">
                         <thead>
-                          <tr className="border-y border-border-hairline bg-canvas/50 text-[11px] font-semibold text-ink-muted">
-                            <th className="py-2.5 px-5">Model</th>
-                            <th className="py-2.5 px-3">Family</th>
-                            <th className="py-2.5 px-3">Class / Modality</th>
-                            <th className="py-2.5 px-3 text-right">Params</th>
-                            <th className="py-2.5 px-3 text-right">Context</th>
-                            <th className="py-2.5 px-3 text-right">$/1M Blend</th>
-                            <th className="py-2.5 px-3">Source</th>
+                          <tr className="border-y border-border-hairline bg-canvas/50 text-[11px] font-semibold text-ink-muted select-none">
+                            <th
+                              className="py-2.5 px-5 cursor-pointer hover:text-ink whitespace-nowrap"
+                              aria-sort={sortKey === 'name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                              onClick={() => toggleSort('name')}
+                            >
+                              Model{renderSortIcon('name')}
+                            </th>
+                            <th
+                              className="py-2.5 px-3 cursor-pointer hover:text-ink whitespace-nowrap"
+                              aria-sort={sortKey === 'family' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                              onClick={() => toggleSort('family')}
+                            >
+                              Family{renderSortIcon('family')}
+                            </th>
+                            <th
+                              className="py-2.5 px-3 cursor-pointer hover:text-ink whitespace-nowrap"
+                              aria-sort={sortKey === 'class' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                              onClick={() => toggleSort('class')}
+                            >
+                              Class / Modality{renderSortIcon('class')}
+                            </th>
+                            <th
+                              className="py-2.5 px-3 text-right cursor-pointer hover:text-ink whitespace-nowrap"
+                              aria-sort={sortKey === 'params' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                              onClick={() => toggleSort('params')}
+                            >
+                              Params{renderSortIcon('params')}
+                            </th>
+                            <th
+                              className="py-2.5 px-3 text-right cursor-pointer hover:text-ink whitespace-nowrap"
+                              aria-sort={sortKey === 'context' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                              onClick={() => toggleSort('context')}
+                            >
+                              Context{renderSortIcon('context')}
+                            </th>
+                            <th
+                              className="py-2.5 px-3 text-right cursor-pointer hover:text-ink whitespace-nowrap"
+                              aria-sort={sortKey === 'price' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                              onClick={() => toggleSort('price')}
+                            >
+                              $/1M Blend{renderSortIcon('price')}
+                            </th>
+                            <th
+                              className="py-2.5 px-3 cursor-pointer hover:text-ink whitespace-nowrap"
+                              aria-sort={sortKey === 'source' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                              onClick={() => toggleSort('source')}
+                            >
+                              Source{renderSortIcon('source')}
+                            </th>
                             <th className="py-2.5 px-5">Provenance</th>
                           </tr>
                         </thead>
@@ -595,7 +958,30 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
                                       {row.licenseNote ? ` · ${row.licenseNote}` : ''}
                                     </div>
                                   </td>
-                                  <td className="py-3 px-3 text-ink-secondary whitespace-nowrap">{row.family}</td>
+                                  <td className="py-3 px-3 text-ink-secondary whitespace-nowrap">
+                                    {(() => {
+                                      const famLineage = resolveLineageForFamily(row.family);
+                                      const famTarget: AtlasLinkTarget = famLineage
+                                        ? { tab: 'qwen', lineage: famLineage }
+                                        : { tab: 'top', family: row.family };
+                                      return (
+                                        <a
+                                          href={buildAtlasHref(famTarget)}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            if (onNavigate && isPlainLeftClick(e)) {
+                                              e.preventDefault();
+                                              onNavigate(famTarget);
+                                            }
+                                          }}
+                                          title={famLineage ? `Open ${row.family} lineage timeline` : `Open ${row.family} in Top Lists`}
+                                          className="hover:text-lapis hover:underline underline-offset-2"
+                                        >
+                                          {row.family}
+                                        </a>
+                                      );
+                                    })()}
+                                  </td>
                                   <td className="py-3 px-3 text-ink-secondary whitespace-nowrap">
                                     <div>{weightClassLabel}</div>
                                     <div className="text-[10.5px] text-ink-muted">
@@ -701,7 +1087,33 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
                                             <span className="font-medium text-ink">{ORIGIN_LABELS[row.derivation.kind]}</span>
                                             {row.derivation.baseModel && (
                                               <span className="text-[11px] text-ink-secondary">
-                                                Base: <strong className="text-ink font-medium">{row.derivation.baseModel}</strong>
+                                                Base:{' '}
+                                                {(() => {
+                                                  const baseToken = extractBaseQueryToken(row.derivation.baseModel);
+                                                  if (!baseToken) {
+                                                    return <strong className="text-ink font-medium">{row.derivation.baseModel}</strong>;
+                                                  }
+                                                  const baseTarget: AtlasLinkTarget = { tab: 'catalog', q: baseToken };
+                                                  return (
+                                                    <a
+                                                      href={buildAtlasHref(baseTarget)}
+                                                      onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        if (isPlainLeftClick(e)) {
+                                                          e.preventDefault();
+                                                          setSearchQuery(baseToken);
+                                                          setOriginFilter('all');
+                                                          setFamilyFilter('all');
+                                                          if (onNavigate) onNavigate(baseTarget);
+                                                        }
+                                                      }}
+                                                      title={`Find all models referencing ${baseToken}`}
+                                                      className="font-medium text-lapis hover:underline underline-offset-2"
+                                                    >
+                                                      {row.derivation.baseModel}
+                                                    </a>
+                                                  );
+                                                })()}
                                                 {row.derivation.baseMaker ? ` (${row.derivation.baseMaker})` : ''}
                                               </span>
                                             )}
@@ -721,16 +1133,104 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
 
                                       <div className="flex flex-wrap items-center gap-2">
                                         {row.curatedId && (
-                                          <button
-                                            type="button"
+                                          <>
+                                            <a
+                                              href={buildAtlasHref({ tab: 'compare', a: row.curatedId })}
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                if (isPlainLeftClick(e)) {
+                                                  e.preventDefault();
+                                                  onCompareModel(row.curatedId!);
+                                                }
+                                              }}
+                                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-ink text-ink-contrast text-xs font-medium hover:bg-ink-hover transition-colors"
+                                            >
+                                              Compare w/ Peer
+                                              <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                                            </a>
+                                            <a
+                                              href={buildAtlasHref({ tab: 'map', model: row.curatedId })}
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                if (onNavigate && isPlainLeftClick(e)) {
+                                                  e.preventDefault();
+                                                  onNavigate({ tab: 'map', model: row.curatedId! });
+                                                }
+                                              }}
+                                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-canvas border border-border-hairline text-xs font-medium text-ink hover:border-border-strong"
+                                            >
+                                              Architecture Map
+                                            </a>
+                                          </>
+                                        )}
+                                        <a
+                                          href={buildAtlasHref({ tab: 'top', family: row.family, q: row.displayName })}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            if (onNavigate && isPlainLeftClick(e)) {
+                                              e.preventDefault();
+                                              onNavigate({ tab: 'top', family: row.family });
+                                            }
+                                          }}
+                                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-canvas border border-border-hairline text-xs font-medium text-ink hover:border-border-strong"
+                                        >
+                                          Top Lists ({row.family})
+                                        </a>
+                                        {resolveLineageForFamily(row.family) && (
+                                          <a
+                                            href={buildAtlasHref({
+                                              tab: 'qwen',
+                                              lineage: resolveLineageForFamily(row.family)!,
+                                            })}
                                             onClick={(e) => {
                                               e.stopPropagation();
-                                              onCompareModel(row.curatedId!);
+                                              const lin = resolveLineageForFamily(row.family)!;
+                                              if (onNavigate && isPlainLeftClick(e)) {
+                                                e.preventDefault();
+                                                onNavigate({ tab: 'qwen', lineage: lin });
+                                              }
                                             }}
-                                            className="px-3 py-1.5 rounded-lg bg-ink text-ink-contrast text-xs font-medium hover:bg-ink-hover transition-colors cursor-pointer"
+                                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-canvas border border-border-hairline text-xs font-medium text-ink hover:border-border-strong"
                                           >
-                                            Inspect / compare curated entry
-                                          </button>
+                                            Family Lineage
+                                          </a>
+                                        )}
+                                        {extractBaseQueryToken(row.derivation.baseModel) && (
+                                          <a
+                                            href={buildAtlasHref({
+                                              tab: 'catalog',
+                                              q: extractBaseQueryToken(row.derivation.baseModel)!,
+                                            })}
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              const baseTok = extractBaseQueryToken(row.derivation.baseModel)!;
+                                              if (isPlainLeftClick(e)) {
+                                                e.preventDefault();
+                                                setSearchQuery(baseTok);
+                                                setOriginFilter('all');
+                                                setFamilyFilter('all');
+                                                if (onNavigate) onNavigate({ tab: 'catalog', q: baseTok });
+                                              }
+                                            }}
+                                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-lapis-soft border border-lapis/25 text-xs font-medium text-lapis hover:border-lapis/60"
+                                          >
+                                            Same Base / Derivatives
+                                          </a>
+                                        )}
+                                        {row.formats.length > 0 && (
+                                          <a
+                                            href={buildAtlasHref({ tab: 'engines', q: row.formats[0] })}
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              if (onNavigate && isPlainLeftClick(e)) {
+                                                e.preventDefault();
+                                                onNavigate({ tab: 'engines', q: row.formats[0] });
+                                              }
+                                            }}
+                                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-canvas border border-border-hairline text-xs font-medium text-ink hover:border-border-strong"
+                                          >
+                                            Engines ({row.formats[0]})
+                                          </a>
                                         )}
                                         {safeExternalHref(row.huggingfaceUrl) && (
                                           <a

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Download, ExternalLink, Plus, RotateCcw, Search, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, Copy, Download, ExternalLink, Plus, RotateCcw, Upload, X } from 'lucide-react';
 import {
   ACTIVE_ENGINES,
   ENGINE_CATALOG,
@@ -40,6 +40,13 @@ import {
   WhyCompared,
   useSectionOpen,
 } from './ProgressiveDisclosure';
+import {
+  buildAtlasHref,
+  isPlainLeftClick,
+  type AtlasLinkTarget,
+} from '../utils/atlasLinks';
+import { matchFuzzyQuery, parseSearchQuery } from '../utils/fuzzySearch';
+import { SmartSearchBar } from './SmartSearchBar';
 
 interface EnginesAndHardwareProps {
   curatedModels: CuratedModel[];
@@ -69,6 +76,8 @@ interface EnginesAndHardwareProps {
   onChangeKvQuant?: (id: KvQuantId) => void;
   onExportWorkspace?: () => void;
   onImportWorkspace?: (file: File) => void;
+  onNavigate?: (target: AtlasLinkTarget) => void;
+  linkSeed?: { nonce: number; target: AtlasLinkTarget } | null;
 }
 
 const STATUS_STYLE: Record<VerificationStatus, string> = {
@@ -108,11 +117,33 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
   onChangeKvQuant,
   onExportWorkspace,
   onImportWorkspace,
+  onNavigate,
+  linkSeed,
 }) => {
   const [calcModelId, setCalcModelId] = useState<string>('qwen38-flash-next');
   const [categoryFilter, setCategoryFilter] = useState<EngineCategory | 'all'>('all');
   const [showLegacy, setShowLegacy] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [engineSortKey, setEngineSortKey] = useState<'default' | 'name' | 'status' | 'repos' | 'mult'>('default');
+  const [engineSortDir, setEngineSortDir] = useState<'asc' | 'desc'>('asc');
+
+  useEffect(() => {
+    if (!linkSeed) return;
+    const t = linkSeed.target;
+    if (t.q !== undefined) setSearchQuery(t.q);
+    if (t.engine) {
+      const found = getEngineById(t.engine);
+      if (found) {
+        if (found.category === 'legacy') {
+          setShowLegacy(true);
+        } else {
+          onChangeEngine(found.id);
+        }
+        if (t.q === undefined) setSearchQuery(found.name);
+      }
+    }
+    setCategoryFilter('all');
+  }, [linkSeed, onChangeEngine]);
   const [releasesData, setReleasesData] = useState<RuntimeReleasesPayload | null>(null);
   const [releasesLoading, setReleasesLoading] = useState<boolean>(false);
   const [radarData, setRadarData] = useState<EngineRadarPayload | null>(null);
@@ -392,21 +423,99 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
     return map;
   }, [liveData]);
 
+  const parsedQuery = useMemo(() => parseSearchQuery(searchQuery), [searchQuery]);
+  const hasSearchQuery = parsedQuery.includes.length > 0 || parsedQuery.excludes.length > 0;
+
+  const toggleEngineSort = (key: 'name' | 'status' | 'repos' | 'mult') => {
+    if (engineSortKey === key) {
+      setEngineSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setEngineSortKey(key);
+      setEngineSortDir(key === 'repos' || key === 'mult' ? 'desc' : 'asc');
+    }
+  };
+
+  const renderEngineSortIcon = (key: 'name' | 'status' | 'repos' | 'mult') => {
+    if (engineSortKey !== key) return <ArrowUpDown className="w-3 h-3 inline ml-1 opacity-45" aria-hidden="true" />;
+    return engineSortDir === 'asc' ? (
+      <ArrowUp className="w-3 h-3 inline ml-1 text-lapis" aria-hidden="true" />
+    ) : (
+      <ArrowDown className="w-3 h-3 inline ml-1 text-lapis" aria-hidden="true" />
+    );
+  };
+
   const filteredEngines = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return ENGINE_CATALOG.filter((e) => {
+    const scored: Array<{ e: (typeof ENGINE_CATALOG)[number]; score: number }> = [];
+    for (const e of ENGINE_CATALOG) {
       if (categoryFilter === 'all') {
-        if (!showLegacy && e.category === 'legacy') return false;
+        if (!showLegacy && e.category === 'legacy') continue;
       } else if (e.category !== categoryFilter) {
-        return false;
+        continue;
       }
-      if (q) {
-        const hay = `${e.name} ${e.repo} ${e.summary} ${e.backends.join(' ')} ${e.formats.join(' ')} ${e.modelAffinity.join(' ')}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+      let score = 0;
+      if (hasSearchQuery) {
+        const res = matchFuzzyQuery(parsedQuery, {
+          primary: `${e.name} ${e.id} ${e.repo}`,
+          text: [
+            e.summary,
+            e.note ?? '',
+            e.backends.join(' '),
+            e.formats.join(' '),
+            e.modelAffinity.join(' '),
+            e.status.join(' '),
+            e.license,
+            e.category,
+            e.supportsOffload ? 'offload tiered' : '',
+            e.supportsSpeculative ? 'speculative drafter' : '',
+          ].join(' '),
+          fields: {
+            backend: e.backends.join(' '),
+            format: e.formats.join(' '),
+            formats: e.formats.join(' '),
+            status: e.status.join(' '),
+            category: e.category,
+            affinity: e.modelAffinity.join(' '),
+            license: e.license,
+          },
+        });
+        if (!res.matched) continue;
+        score = res.score;
       }
-      return true;
-    });
-  }, [categoryFilter, showLegacy, searchQuery]);
+      scored.push({ e, score });
+    }
+    const repoCountFor = (eng: (typeof ENGINE_CATALOG)[number]) =>
+      eng.formats.reduce((sum, fmt) => sum + (formatCountMap.get(fmt.toLowerCase()) ?? 0), 0);
+    const STATUS_RANK: Record<string, number> = {
+      VERIFIED: 0,
+      MAINTENANCE: 1,
+      QUIET: 2,
+      UNVERIFIED: 3,
+      'CLEAN-ROOM ONLY': 4,
+      ARCHIVED: 5,
+    };
+    if (engineSortKey === 'default') {
+      if (hasSearchQuery) scored.sort((a, b) => b.score - a.score);
+    } else {
+      scored.sort((a, b) => {
+        let cmp = 0;
+        if (engineSortKey === 'name') {
+          cmp = a.e.name.localeCompare(b.e.name);
+        } else if (engineSortKey === 'status') {
+          const sa = Math.min(...a.e.status.map((s) => STATUS_RANK[s] ?? 9));
+          const sb = Math.min(...b.e.status.map((s) => STATUS_RANK[s] ?? 9));
+          cmp = sa - sb;
+        } else if (engineSortKey === 'repos') {
+          cmp = repoCountFor(a.e) - repoCountFor(b.e);
+        } else if (engineSortKey === 'mult') {
+          const ma = customEngineMultipliers[a.e.id] ?? a.e.defaultMultiplier;
+          const mb = customEngineMultipliers[b.e.id] ?? b.e.defaultMultiplier;
+          cmp = ma - mb;
+        }
+        return cmp !== 0 ? (engineSortDir === 'asc' ? cmp : -cmp) : a.e.name.localeCompare(b.e.name);
+      });
+    }
+    return scored.map((s) => s.e);
+  }, [categoryFilter, showLegacy, hasSearchQuery, parsedQuery, engineSortKey, engineSortDir, formatCountMap, customEngineMultipliers]);
 
   // Quick cross-hardware comparison table for the selected calculator model
   const hardwareComparisonRows = useMemo(
@@ -1279,8 +1388,9 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
         <div className="p-5 border-b border-border-hairline space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <div>
-              <h3 className="font-serif text-lg font-medium text-ink">
+              <h3 className="font-serif text-lg font-medium text-ink inline-flex items-center gap-1.5">
                 Inference Engine Directory
+                <Hint termKey="index-mult" />
               </h3>
               <p className="text-xs text-ink-muted mt-0.5">
                 Backed by the MIT-licensed repo registry <code className="font-mono text-[11px] text-ink">data/engines.json</code> (last audit {ENGINE_REGISTRY_META.lastAudited}, {ENGINE_CATALOG.length} entries). Open to community Pull Requests and Issue submissions — click any active engine to load its multiplier.
@@ -1323,29 +1433,64 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
               ))}
             </div>
 
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter engines, backends, formats…"
-                className="bg-canvas border border-border-hairline rounded-lg pl-8 pr-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-lapis focus:outline-none w-56"
-              />
-            </div>
           </div>
+
+          <SmartSearchBar
+            value={searchQuery}
+            onChange={setSearchQuery}
+            ariaLabel="Search inference engines with fuzzy and exclusion operators"
+            placeholder="Fuzzy search or reject: e.g. llamacpp, backend:metal -archived, format:gguf…"
+            quickChips={[
+              { label: '-archived', token: '-archived', tone: 'exclude' },
+              { label: '-unverified', token: '-unverified', tone: 'exclude' },
+              { label: 'status:verified', token: 'status:verified', tone: 'include' },
+              { label: 'backend:metal', token: 'backend:metal', tone: 'include' },
+              { label: 'backend:cuda', token: 'backend:cuda', tone: 'include' },
+              { label: 'format:gguf', token: 'format:gguf', tone: 'include' },
+            ]}
+            syntaxExamples={[
+              'llamacpp (fuzzy)',
+              'backend:metal -unverified',
+              'status:verified format:gguf',
+              'sglang OR vllm',
+            ]}
+          />
         </div>
 
         {engineDirOpen && (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[940px]">
             <thead>
-              <tr className="border-b border-border-hairline bg-canvas/80 text-[11px] font-semibold text-ink-muted">
-                <th className="py-2.5 px-5">Engine &amp; Repository</th>
-                <th className="py-2.5 px-3">Audit &amp; License</th>
+              <tr className="border-b border-border-hairline bg-canvas/80 text-[11px] font-semibold text-ink-muted select-none">
+                <th
+                  className="py-2.5 px-5 cursor-pointer hover:text-ink whitespace-nowrap"
+                  aria-sort={engineSortKey === 'name' ? (engineSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                  onClick={() => toggleEngineSort('name')}
+                >
+                  Engine &amp; Repository{renderEngineSortIcon('name')}
+                </th>
+                <th
+                  className="py-2.5 px-3 cursor-pointer hover:text-ink whitespace-nowrap"
+                  aria-sort={engineSortKey === 'status' ? (engineSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                  onClick={() => toggleEngineSort('status')}
+                >
+                  Audit &amp; License{renderEngineSortIcon('status')}
+                </th>
                 <th className="py-2.5 px-3">Backends &amp; Formats</th>
-                <th className="py-2.5 px-3 text-right">HF Repos</th>
-                <th className="py-2.5 px-3 text-right">Index Mult.</th>
+                <th
+                  className="py-2.5 px-3 text-right cursor-pointer hover:text-ink whitespace-nowrap"
+                  aria-sort={engineSortKey === 'repos' ? (engineSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                  onClick={() => toggleEngineSort('repos')}
+                >
+                  HF Repos{renderEngineSortIcon('repos')}
+                </th>
+                <th
+                  className="py-2.5 px-3 text-right cursor-pointer hover:text-ink whitespace-nowrap"
+                  aria-sort={engineSortKey === 'mult' ? (engineSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                  onClick={() => toggleEngineSort('mult')}
+                >
+                  Index Mult.{renderEngineSortIcon('mult')}
+                </th>
                 <th className="py-2.5 px-5">Capabilities &amp; Notes</th>
               </tr>
             </thead>
@@ -1419,6 +1564,41 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
                           ]
                             .filter(Boolean)
                             .join(' · ')}
+                        </div>
+                      )}
+                      {eng.modelAffinity.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1 mt-1.5">
+                          {eng.modelAffinity.slice(0, 4).map((aff) => {
+                            const isUniversal = aff.toLowerCase() === 'universal';
+                            if (isUniversal) {
+                              return (
+                                <span
+                                  key={aff}
+                                  className="px-1.5 py-0.5 rounded border border-border-hairline bg-canvas text-[10px] text-ink-muted"
+                                >
+                                  {aff}
+                                </span>
+                              );
+                            }
+                            const target: AtlasLinkTarget = { tab: 'catalog', q: aff };
+                            return (
+                              <a
+                                key={aff}
+                                href={buildAtlasHref(target)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (onNavigate && isPlainLeftClick(e)) {
+                                    e.preventDefault();
+                                    onNavigate(target);
+                                  }
+                                }}
+                                title={`Explore ${aff} models in Master View`}
+                                className="px-1.5 py-0.5 rounded border border-lapis/20 bg-lapis-soft/60 text-[10px] text-lapis hover:border-lapis/60 hover:underline underline-offset-2"
+                              >
+                                {aff}
+                              </a>
+                            );
+                          })}
                         </div>
                       )}
                     </td>

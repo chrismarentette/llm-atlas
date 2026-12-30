@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowRight,
@@ -6,7 +6,6 @@ import {
   Download,
   ExternalLink,
   RefreshCw,
-  Search,
   X,
 } from 'lucide-react';
 import { ACTIVE_ENGINES } from '../data/enginesAndHardware';
@@ -52,6 +51,16 @@ import {
   WhyCompared,
   useSectionOpen,
 } from './ProgressiveDisclosure';
+import { OriginIcon } from './AtlasIcons';
+import {
+  buildAtlasHref,
+  extractBaseQueryToken,
+  isPlainLeftClick,
+  resolveLineageForFamily,
+  type AtlasLinkTarget,
+} from '../utils/atlasLinks';
+import { matchFuzzyQuery, parseSearchQuery } from '../utils/fuzzySearch';
+import { SmartSearchBar } from './SmartSearchBar';
 
 type LensId = 'all' | 'moe' | 'downloads' | 'value' | 'context' | 'local' | 'families';
 type SortKey = 'name' | 'params' | 'active' | 'context' | 'price' | 'downloads' | 'vram' | 'tps';
@@ -81,6 +90,8 @@ interface LiveTopListsProps {
   onApplyHardwarePreset: (preset: HardwarePreset) => void;
   onOpenEnginesTab: () => void;
   onInspectCurated: (curatedId: string) => void;
+  onNavigate?: (target: AtlasLinkTarget) => void;
+  linkSeed?: { nonce: number; target: AtlasLinkTarget } | null;
 }
 
 const LENS_TABS: Array<{ id: LensId; label: string }> = [
@@ -118,6 +129,8 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
   onApplyHardwarePreset,
   onOpenEnginesTab,
   onInspectCurated,
+  onNavigate,
+  linkSeed,
 }) => {
   const [lens, setLens] = useState<LensId>('all');
   const [sourceFilter, setSourceFilter] = useState<'all' | 'curated' | 'openrouter' | 'huggingface'>('all');
@@ -125,11 +138,24 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortKey, setSortKey] = useState<SortKey>('downloads');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [famSortKey, setFamSortKey] = useState<'default' | 'family' | 'totalModels' | 'moeCount' | 'downloads' | 'avgPrice'>('default');
+  const [famSortDir, setFamSortDir] = useState<'asc' | 'desc'>('desc');
   const [activeRow, setActiveRow] = useState<UnifiedModelRow | null>(null);
   const workbenchOpen = useSectionOpen('live-workbench');
   const chartsOpen = useSectionOpen('live-charts');
   const tableOpen = useSectionOpen('live-table');
   const [drawerKvQuant, setDrawerKvQuant] = useState<KvQuantId>('q8_0');
+
+  useEffect(() => {
+    if (!linkSeed) return;
+    const t = linkSeed.target;
+    if (t.q !== undefined) setSearchQuery(t.q);
+    if (t.family !== undefined) setFamilyFilter(t.family || 'All');
+    if (t.source !== undefined) {
+      const s = t.source as 'all' | 'curated' | 'openrouter' | 'huggingface';
+      if (['all', 'curated', 'openrouter', 'huggingface'].includes(s)) setSourceFilter(s);
+    }
+  }, [linkSeed]);
   const [hfConfigState, setHfConfigState] = useState<{
     repo: string | null;
     loading: boolean;
@@ -274,16 +300,53 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
     }
   };
 
+  const parsedQuery = useMemo(() => parseSearchQuery(searchQuery), [searchQuery]);
+  const hasSearchQuery = parsedQuery.includes.length > 0 || parsedQuery.excludes.length > 0;
+
   const filteredRows = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const scores = new Map<string, number>();
     let list = unifiedRows.filter((r) => {
       if (sourceFilter === 'curated' && r.originType !== 'curated' && r.originType !== 'curated+live') return false;
       if (sourceFilter === 'openrouter' && !r.openrouterUrl && r.originType !== 'openrouter') return false;
       if (sourceFilter === 'huggingface' && !r.huggingfaceUrl && r.originType !== 'huggingface') return false;
       if (familyFilter !== 'All' && r.family !== familyFilter) return false;
-      if (q) {
-        const hay = `${r.displayName} ${r.family} ${r.formats.join(' ')} ${r.openrouterId ?? ''} ${r.huggingfaceId ?? ''} ${ORIGIN_LABELS[r.derivation.kind]} ${r.derivation.baseModel ?? ''} ${r.derivation.baseMaker ?? ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+      if (hasSearchQuery) {
+        const fitText = r.quantEstimate
+          ? `${r.quantEstimate.fit} ${r.quantEstimate.fit === 'Multi-GPU' ? 'high-ram cloud' : 'local'}`
+          : 'api-only';
+        const res = matchFuzzyQuery(parsedQuery, {
+          primary: `${r.displayName} ${r.openrouterId ?? ''} ${r.huggingfaceId ?? ''}`,
+          text: [
+            r.family,
+            r.provider ?? '',
+            r.formats.join(' '),
+            r.license ?? '',
+            r.licenseNote ?? '',
+            ORIGIN_LABELS[r.derivation.kind],
+            ORIGIN_SHORT_LABELS[r.derivation.kind],
+            r.derivation.baseModel ?? '',
+            r.derivation.baseMaker ?? '',
+            r.derivation.note ?? '',
+            r.isMoE ? 'moe sparse' : 'dense',
+            fitText,
+            r.originType,
+          ].join(' '),
+          fields: {
+            family: r.family,
+            maker: `${r.provider ?? ''} ${r.derivation.baseMaker ?? ''}`,
+            provider: r.provider ?? '',
+            origin: `${r.derivation.kind} ${ORIGIN_LABELS[r.derivation.kind]} ${ORIGIN_SHORT_LABELS[r.derivation.kind]} ${needsOriginCallout(r.derivation) ? 'derived' : 'original'}`,
+            base: `${r.derivation.baseModel ?? ''} ${r.derivation.baseMaker ?? ''}`,
+            format: r.formats.join(' '),
+            formats: r.formats.join(' '),
+            source: r.originType,
+            fit: fitText,
+            license: `${r.license ?? ''} ${r.licenseNote ?? ''}`,
+            type: r.isMoE ? 'moe sparse' : 'dense',
+          },
+        });
+        if (!res.matched) return false;
+        scores.set(r.key, res.score);
       }
 
       if (lens === 'moe' && !r.isMoE) return false;
@@ -317,6 +380,11 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
     };
 
     list = [...list].sort((a, b) => {
+      if (hasSearchQuery) {
+        const sa = scores.get(a.key) ?? 0;
+        const sb = scores.get(b.key) ?? 0;
+        if (Math.abs(sb - sa) >= 12) return sb - sa;
+      }
       const va = getVal(a);
       const vb = getVal(b);
       if (va === null && vb === null) return a.displayName.localeCompare(b.displayName);
@@ -329,7 +397,7 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
     });
 
     return list;
-  }, [unifiedRows, sourceFilter, familyFilter, searchQuery, lens, sortKey, sortDir]);
+  }, [unifiedRows, sourceFilter, familyFilter, hasSearchQuery, parsedQuery, lens, sortKey, sortDir]);
 
   const displayedRows = filteredRows.slice(0, 80);
 
@@ -719,17 +787,6 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-2.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search model or format…"
-                className="bg-canvas border border-border-hairline rounded-lg pl-8 pr-3 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-lapis focus:outline-none w-48 sm:w-56"
-              />
-            </div>
-
             <select
               aria-label="Filter by data source"
               value={sourceFilter}
@@ -756,6 +813,27 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
             </select>
           </div>
         </div>
+
+        <SmartSearchBar
+          value={searchQuery}
+          onChange={setSearchQuery}
+          ariaLabel="Search live top lists with fuzzy and exclusion operators"
+          placeholder="Fuzzy search or reject: e.g. orntih, -closed, -quant, origin:derived, format:gguf…"
+          quickChips={[
+            { label: '-closed', token: '-closed', tone: 'exclude' },
+            { label: '-quant', token: '-quant', tone: 'exclude' },
+            { label: 'origin:derived', token: 'origin:derived', tone: 'include' },
+            { label: 'fit:local', token: 'fit:local', tone: 'include' },
+            { label: 'format:gguf', token: 'format:gguf', tone: 'include' },
+          ]}
+          syntaxExamples={[
+            'deepsek (fuzzy)',
+            'origin:derived -quant',
+            'fit:local format:gguf',
+            'qwen OR mistral',
+            'base:qwen3.8-27b',
+          ]}
+        />
         <WhyCompared>
           Lenses re-rank the same live + curated catalog by a single concern — sparse architecture, popularity, price,
           context length, or local fit — so pick the lens that matches your decision. The selected quant/hardware
@@ -765,20 +843,51 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
 
       {/* Main Comparative Table or Family Summary Table */}
       {tableOpen && (lens === 'families' ? (
+        (() => {
+          const toggleFamSort = (key: 'family' | 'totalModels' | 'moeCount' | 'downloads' | 'avgPrice') => {
+            if (famSortKey === key) {
+              setFamSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+            } else {
+              setFamSortKey(key);
+              setFamSortDir(key === 'family' || key === 'avgPrice' ? 'asc' : 'desc');
+            }
+          };
+          const famSortIcon = (key: 'family' | 'totalModels' | 'moeCount' | 'downloads' | 'avgPrice') =>
+            famSortKey !== key ? null : famSortDir === 'asc' ? (
+              <ArrowUp className="w-3 h-3 inline ml-1" aria-hidden="true" />
+            ) : (
+              <ArrowDown className="w-3 h-3 inline ml-1" aria-hidden="true" />
+            );
+          const sortedFamilies =
+            famSortKey === 'default'
+              ? familyChartData
+              : [...familyChartData].sort((a, b) => {
+                  if (famSortKey === 'family') {
+                    const cmp = a.family.localeCompare(b.family);
+                    return famSortDir === 'asc' ? cmp : -cmp;
+                  }
+                  const va = a[famSortKey];
+                  const vb = b[famSortKey];
+                  if (va === null && vb === null) return a.family.localeCompare(b.family);
+                  if (va === null) return 1;
+                  if (vb === null) return -1;
+                  return famSortDir === 'asc' ? va - vb : vb - va;
+                });
+          return (
         <section className="bg-surface border border-border-hairline rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[700px]">
               <thead>
-                <tr className="border-b border-border-hairline bg-canvas/80 text-[11px] font-semibold text-ink-muted">
-                  <th className="py-3 px-5">Family</th>
-                  <th className="py-3 px-4 text-right">Total Models</th>
-                  <th className="py-3 px-4 text-right">MoE / Sparse</th>
-                  <th className="py-3 px-4 text-right">HF Downloads</th>
-                  <th className="py-3 px-5 text-right">Avg Blended $/1M</th>
+                <tr className="border-b border-border-hairline bg-canvas/80 text-[11px] font-semibold text-ink-muted select-none">
+                  <th className="py-3 px-5 cursor-pointer hover:text-ink" aria-sort={famSortKey === 'family' ? (famSortDir === 'asc' ? 'ascending' : 'descending') : 'none'} onClick={() => toggleFamSort('family')}>Family{famSortIcon('family')}</th>
+                  <th className="py-3 px-4 text-right cursor-pointer hover:text-ink" aria-sort={famSortKey === 'totalModels' ? (famSortDir === 'asc' ? 'ascending' : 'descending') : 'none'} onClick={() => toggleFamSort('totalModels')}>Total Models{famSortIcon('totalModels')}</th>
+                  <th className="py-3 px-4 text-right cursor-pointer hover:text-ink" aria-sort={famSortKey === 'moeCount' ? (famSortDir === 'asc' ? 'ascending' : 'descending') : 'none'} onClick={() => toggleFamSort('moeCount')}>MoE / Sparse{famSortIcon('moeCount')}</th>
+                  <th className="py-3 px-4 text-right cursor-pointer hover:text-ink" aria-sort={famSortKey === 'downloads' ? (famSortDir === 'asc' ? 'ascending' : 'descending') : 'none'} onClick={() => toggleFamSort('downloads')}>HF Downloads{famSortIcon('downloads')}</th>
+                  <th className="py-3 px-5 text-right cursor-pointer hover:text-ink" aria-sort={famSortKey === 'avgPrice' ? (famSortDir === 'asc' ? 'ascending' : 'descending') : 'none'} onClick={() => toggleFamSort('avgPrice')}>Avg Blended $/1M{famSortIcon('avgPrice')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-hairline text-xs">
-                {familyChartData.map((f) => (
+                {sortedFamilies.map((f) => (
                   <tr
                     key={f.family}
                     onClick={() => {
@@ -802,6 +911,8 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
             </table>
           </div>
         </section>
+          );
+        })()
       ) : (
         <section className="bg-surface border border-border-hairline rounded-xl overflow-hidden">
           {isLoading && !liveData ? (
@@ -883,15 +994,37 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
                               {row.displayName}
                             </div>
                             <div className="text-[11px] text-ink-muted mt-0.5 truncate">
-                              {row.family} · {row.isMoE ? 'MoE' : 'Dense'} · {sourceLabel}
+                              {(() => {
+                                const lin = resolveLineageForFamily(row.family);
+                                const target: AtlasLinkTarget = lin
+                                  ? { tab: 'qwen', lineage: lin }
+                                  : { tab: 'catalog', family: row.family };
+                                return (
+                                  <a
+                                    href={buildAtlasHref(target)}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (onNavigate && isPlainLeftClick(e)) {
+                                        e.preventDefault();
+                                        onNavigate(target);
+                                      }
+                                    }}
+                                    className="hover:text-lapis hover:underline underline-offset-2"
+                                  >
+                                    {row.family}
+                                  </a>
+                                );
+                              })()}{' '}
+                              · {row.isMoE ? 'MoE' : 'Dense'} · {sourceLabel}
                               {row.formats.length > 0 ? ` · ${row.formats.slice(0, 2).join(', ')}` : ''}
                             </div>
                             {(needsOriginCallout(row.derivation) || row.derivation.kind === 'original') && (
                               <div className="flex flex-wrap items-center gap-1.5 mt-1">
                                 <span
                                   title={`${ORIGIN_LABELS[row.derivation.kind]}${row.derivation.inferred ? ' (inferred)' : ''}: ${row.derivation.note ?? ''}`}
-                                  className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[9.5px] font-medium leading-none whitespace-nowrap ${ORIGIN_BADGE_STYLES[row.derivation.kind]}`}
+                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9.5px] font-medium leading-none whitespace-nowrap ${ORIGIN_BADGE_STYLES[row.derivation.kind]}`}
                                 >
+                                  <OriginIcon kind={row.derivation.kind} />
                                   {ORIGIN_SHORT_LABELS[row.derivation.kind]}
                                   {row.derivation.inferred ? '*' : ''}
                                 </span>
@@ -964,7 +1097,7 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
       {/* Editorial Detail Drawer */}
       {activeRow && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-ink/30 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex justify-end bg-scrim backdrop-blur-[2px]"
           onClick={() => setActiveRow(null)}
           role="dialog"
           aria-modal="true"
@@ -1000,7 +1133,29 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
                     </span>
                     {activeRow.derivation.baseModel && (
                       <span className="text-ink-secondary">
-                        Base: <strong className="text-ink font-medium">{activeRow.derivation.baseModel}</strong>
+                        Base:{' '}
+                        {(() => {
+                          const baseTok = extractBaseQueryToken(activeRow.derivation.baseModel);
+                          if (!baseTok) {
+                            return <strong className="text-ink font-medium">{activeRow.derivation.baseModel}</strong>;
+                          }
+                          const target: AtlasLinkTarget = { tab: 'catalog', q: baseTok };
+                          return (
+                            <a
+                              href={buildAtlasHref(target)}
+                              onClick={(e) => {
+                                if (onNavigate && isPlainLeftClick(e)) {
+                                  e.preventDefault();
+                                  onNavigate(target);
+                                  setActiveRow(null);
+                                }
+                              }}
+                              className="font-medium text-lapis hover:underline underline-offset-2"
+                            >
+                              {activeRow.derivation.baseModel}
+                            </a>
+                          );
+                        })()}
                         {activeRow.derivation.baseMaker ? ` (${activeRow.derivation.baseMaker})` : ''}
                       </span>
                     )}
@@ -1051,8 +1206,28 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
                 </div>
                 <div className="text-ink-secondary">
                   Community engines:{' '}
-                  <span className="text-ink font-medium">
-                    {activeRow.quantEstimate.suggestedEngines.join(' · ')}
+                  <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                    {activeRow.quantEstimate.suggestedEngines.map((engName, idx) => {
+                      const target: AtlasLinkTarget = { tab: 'engines', q: engName };
+                      return (
+                        <React.Fragment key={engName}>
+                          {idx > 0 && <span className="text-ink-muted">·</span>}
+                          <a
+                            href={buildAtlasHref(target)}
+                            onClick={(e) => {
+                              if (onNavigate && isPlainLeftClick(e)) {
+                                e.preventDefault();
+                                onNavigate(target);
+                                setActiveRow(null);
+                              }
+                            }}
+                            className="text-lapis font-medium hover:underline underline-offset-2"
+                          >
+                            {engName}
+                          </a>
+                        </React.Fragment>
+                      );
+                    })}
                   </span>
                 </div>
                 <div className="font-mono text-[10.5px] text-ink-muted pt-1 tabular-nums">
@@ -1290,17 +1465,35 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
             {/* Actions & Safe External Links */}
             <div className="pt-4 border-t border-border-hairline flex flex-wrap gap-2.5">
               {activeRow.curatedId ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onInspectCurated(activeRow.curatedId!);
-                    setActiveRow(null);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-lapis-hover transition-colors cursor-pointer"
-                >
-                  Open in Architecture Compare
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
+                <>
+                  <a
+                    href={buildAtlasHref({ tab: 'compare', a: activeRow.curatedId })}
+                    onClick={(e) => {
+                      if (isPlainLeftClick(e)) {
+                        e.preventDefault();
+                        onInspectCurated(activeRow.curatedId!);
+                        setActiveRow(null);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-lapis-hover transition-colors"
+                  >
+                    Open in Compare
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                  <a
+                    href={buildAtlasHref({ tab: 'map', model: activeRow.curatedId })}
+                    onClick={(e) => {
+                      if (onNavigate && isPlainLeftClick(e)) {
+                        e.preventDefault();
+                        onNavigate({ tab: 'map', model: activeRow.curatedId! });
+                        setActiveRow(null);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-canvas border border-border-hairline text-xs font-medium text-ink hover:border-border-strong"
+                  >
+                    On Map
+                  </a>
+                </>
               ) : (
                 <button
                   type="button"
@@ -1312,6 +1505,38 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
                 >
                   Add to curated atlas
                 </button>
+              )}
+              <a
+                href={buildAtlasHref({ tab: 'catalog', q: activeRow.displayName })}
+                onClick={(e) => {
+                  if (onNavigate && isPlainLeftClick(e)) {
+                    e.preventDefault();
+                    onNavigate({ tab: 'catalog', q: activeRow.displayName });
+                    setActiveRow(null);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-canvas border border-border-hairline text-xs font-medium text-ink hover:border-border-strong"
+              >
+                Master View
+              </a>
+              {resolveLineageForFamily(activeRow.family) && (
+                <a
+                  href={buildAtlasHref({
+                    tab: 'qwen',
+                    lineage: resolveLineageForFamily(activeRow.family)!,
+                  })}
+                  onClick={(e) => {
+                    const lin = resolveLineageForFamily(activeRow.family)!;
+                    if (onNavigate && isPlainLeftClick(e)) {
+                      e.preventDefault();
+                      onNavigate({ tab: 'qwen', lineage: lin });
+                      setActiveRow(null);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-canvas border border-border-hairline text-xs font-medium text-ink hover:border-border-strong"
+                >
+                  Family Lineage
+                </a>
               )}
               {safeExternalHref(activeRow.openrouterUrl) && (
                 <a

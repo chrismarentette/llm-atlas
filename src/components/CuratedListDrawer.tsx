@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Download, Plus, RotateCcw, Search, Trash2, Upload, X } from 'lucide-react';
+import { Download, Plus, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { FAMILIES, TECHNIQUES, WEIGHT_CLASSES } from '../data/moeAtlas';
 import type {
   ArchitectureType,
@@ -12,6 +12,9 @@ import type {
   WeightClassId,
 } from '../types/atlas';
 import { ACCESS_LABELS, getModelAccess } from '../utils/access';
+import { getModelDerivation, ORIGIN_LABELS } from '../utils/derivation';
+import { matchFuzzyQuery, parseSearchQuery } from '../utils/fuzzySearch';
+import { SmartSearchBar } from './SmartSearchBar';
 
 export const OPENNESS_LABELS: Record<ModelOpenness, string> = {
   'open-weight': 'Open Weight',
@@ -103,17 +106,38 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
   const [summary, setSummary] = useState('');
   const [tech, setTech] = useState<Record<TechniqueId, 0 | 1 | 2>>(DEFAULT_TECH);
 
+  const parsedQuery = useMemo(() => parseSearchQuery(searchQuery), [searchQuery]);
+  const hasSearchQuery = parsedQuery.includes.length > 0 || parsedQuery.excludes.length > 0;
+
   const filteredModels = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return curatedModels.filter((m) => {
-      if (opennessFilter !== 'all' && getModelOpenness(m) !== opennessFilter) return false;
-      if (q) {
-        const hay = `${m.name} ${m.shortName} ${m.org} ${m.familyLabel} ${getModelArchType(m)} ${getModelOpenness(m)} ${ACCESS_LABELS[getModelAccess(m)]}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+    const scored: Array<{ m: CuratedModel; score: number }> = [];
+    for (const m of curatedModels) {
+      if (opennessFilter !== 'all' && getModelOpenness(m) !== opennessFilter) continue;
+      let score = 0;
+      if (hasSearchQuery) {
+        const deriv = getModelDerivation(m);
+        const res = matchFuzzyQuery(parsedQuery, {
+          primary: `${m.name} ${m.shortName}`,
+          text: `${m.org} ${m.familyLabel} ${getModelArchType(m)} ${getModelOpenness(m)} ${ACCESS_LABELS[getModelAccess(m)]} ${ORIGIN_LABELS[deriv.kind]} ${deriv.baseModel ?? ''} ${deriv.baseMaker ?? ''} ${m.tags.join(' ')}`,
+          fields: {
+            org: m.org,
+            maker: m.org,
+            family: m.familyLabel,
+            origin: `${deriv.kind} ${ORIGIN_LABELS[deriv.kind]}`,
+            base: `${deriv.baseModel ?? ''} ${deriv.baseMaker ?? ''}`,
+            type: getModelArchType(m),
+            access: `${getModelAccess(m)} ${ACCESS_LABELS[getModelAccess(m)]}`,
+            license: getModelOpenness(m),
+          },
+        });
+        if (!res.matched) continue;
+        score = res.score;
       }
-      return true;
-    });
-  }, [curatedModels, searchQuery, opennessFilter]);
+      scored.push({ m, score });
+    }
+    if (hasSearchQuery) scored.sort((a, b) => b.score - a.score);
+    return scored.map((s) => s.m);
+  }, [curatedModels, hasSearchQuery, parsedQuery, opennessFilter]);
 
   if (!isOpen) return null;
 
@@ -250,7 +274,7 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Manage curated model list">
-      <div className="fixed inset-0 bg-ink/25 backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
+      <div className="fixed inset-0 bg-scrim backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
       <div className="relative z-10 w-full max-w-2xl bg-surface border-l border-border-hairline h-full overflow-y-auto p-6 space-y-5 shadow-xl">
         {/* Header */}
         <div className="flex items-start justify-between gap-4 pb-4 border-b border-border-hairline">
@@ -667,17 +691,15 @@ export const CuratedListDrawer: React.FC<CuratedListDrawerProps> = ({
         )}
 
         {/* Filter Bar */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter curated models…"
-              className="w-full bg-canvas border border-border-hairline rounded-lg pl-8 pr-3 py-1.5 text-xs text-ink focus:border-lapis focus:outline-none"
-            />
-          </div>
+        <div className="flex flex-wrap items-start gap-2.5">
+          <SmartSearchBar
+            value={searchQuery}
+            onChange={setSearchQuery}
+            ariaLabel="Filter curated models with fuzzy and exclusion operators"
+            placeholder="Fuzzy filter or reject: e.g. qwen -closed, deepsek…"
+            className="flex-1 min-w-[220px]"
+            syntaxExamples={['qwen -closed', 'deepsek (fuzzy)', 'type:dense', 'origin:derived']}
+          />
           <select
             aria-label="Filter by openness"
             value={opennessFilter}

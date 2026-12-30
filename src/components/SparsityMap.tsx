@@ -17,6 +17,14 @@ import {
   MoreDetail,
   useSectionOpen,
 } from './ProgressiveDisclosure';
+import {
+  buildAtlasHref,
+  extractBaseQueryToken,
+  isPlainLeftClick,
+  resolveLineageForFamily,
+  type AtlasLinkTarget,
+} from '../utils/atlasLinks';
+import { ModelFlowDiagram } from './ModelFlowDiagram';
 
 interface SparsityMapProps {
   curatedModels: CuratedModel[];
@@ -24,6 +32,7 @@ interface SparsityMapProps {
   selectedModelId: string;
   onSelectModel: (id: string) => void;
   onCompareModel: (id: string) => void;
+  onNavigate?: (target: AtlasLinkTarget) => void;
   quantId: QuantId;
   contextLength: number;
   hardwareId: HardwareId;
@@ -55,6 +64,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
   selectedModelId,
   onSelectModel,
   onCompareModel,
+  onNavigate,
   quantId,
   contextLength,
   hardwareId,
@@ -271,9 +281,9 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
       </div>
 
       {/* Main Split Grid: Figure Plate + Accession Inspector */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Scatter Plot Figure Plate */}
-        <figure className="lg:col-span-8 bg-surface border border-border-hairline rounded-xl p-5 flex flex-col justify-between">
+        <figure className="lg:col-span-8 bg-surface border border-border-hairline rounded-xl p-5 flex flex-col justify-start">
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
             <div>
               <h2 className="font-serif text-lg sm:text-xl font-medium text-ink tracking-tight">
@@ -729,6 +739,15 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
               </div>
             </div>
 
+            {/* Conceptual token-flow diagram */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] text-ink-muted">
+                <span className="font-medium text-ink-secondary">How one token flows</span>
+                <span>Lit cells = active path</span>
+              </div>
+              <ModelFlowDiagram model={selectedModel} variant="compact" />
+            </div>
+
             {/* Accession Metadata Definition List */}
             <MoreDetail id="map-accession-meta" label="More detail: layer pattern, routing, KV & drafter">
             <dl className="divide-y divide-border-hairline text-xs">
@@ -797,7 +816,29 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                     Tier: <strong className="text-ink font-medium">{selectedMem.localUseCaseTier}</strong>
                   </div>
                   <div>
-                    Engines: <span className="text-ink">{selectedMem.suggestedEngines.join(' · ')}</span>
+                    Engines:{' '}
+                    <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      {selectedMem.suggestedEngines.map((engName, idx) => {
+                        const target: AtlasLinkTarget = { tab: 'engines', q: engName };
+                        return (
+                          <React.Fragment key={engName}>
+                            {idx > 0 && <span className="text-ink-muted">·</span>}
+                            <a
+                              href={buildAtlasHref(target)}
+                              onClick={(e) => {
+                                if (onNavigate && isPlainLeftClick(e)) {
+                                  e.preventDefault();
+                                  onNavigate(target);
+                                }
+                              }}
+                              className="text-lapis font-medium hover:underline underline-offset-2"
+                            >
+                              {engName}
+                            </a>
+                          </React.Fragment>
+                        );
+                      })}
+                    </span>
                   </div>
                   {selectedModel.localFit && selectedMem.fit === 'Multi-GPU' && (
                     <div className="text-good-ink pt-1">
@@ -815,14 +856,83 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => onCompareModel(selectedModel.id)}
-            className="w-full py-2.5 px-4 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-lapis-hover transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
-          >
-            Compare with weight-class peer
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <a
+                href={buildAtlasHref({ tab: 'catalog', q: selectedModel.name })}
+                onClick={(e) => {
+                  if (onNavigate && isPlainLeftClick(e)) {
+                    e.preventDefault();
+                    onNavigate({ tab: 'catalog', q: selectedModel.name });
+                  }
+                }}
+                className="px-2 py-1 rounded-md border border-border-hairline bg-canvas text-ink-secondary hover:text-lapis hover:border-lapis/40 transition-colors"
+              >
+                Master View
+              </a>
+              <a
+                href={buildAtlasHref({ tab: 'top', family: selectedModel.familyLabel })}
+                onClick={(e) => {
+                  if (onNavigate && isPlainLeftClick(e)) {
+                    e.preventDefault();
+                    onNavigate({ tab: 'top', family: selectedModel.familyLabel });
+                  }
+                }}
+                className="px-2 py-1 rounded-md border border-border-hairline bg-canvas text-ink-secondary hover:text-lapis hover:border-lapis/40 transition-colors"
+              >
+                Top Lists ({selectedModel.familyLabel})
+              </a>
+              {resolveLineageForFamily(selectedModel.familyLabel) && (
+                <a
+                  href={buildAtlasHref({
+                    tab: 'qwen',
+                    lineage: resolveLineageForFamily(selectedModel.familyLabel)!,
+                  })}
+                  onClick={(e) => {
+                    const lin = resolveLineageForFamily(selectedModel.familyLabel)!;
+                    if (onNavigate && isPlainLeftClick(e)) {
+                      e.preventDefault();
+                      onNavigate({ tab: 'qwen', lineage: lin });
+                    }
+                  }}
+                  className="px-2 py-1 rounded-md border border-border-hairline bg-canvas text-ink-secondary hover:text-lapis hover:border-lapis/40 transition-colors"
+                >
+                  Lineage
+                </a>
+              )}
+              {extractBaseQueryToken(getModelDerivation(selectedModel).baseModel) && (
+                <a
+                  href={buildAtlasHref({
+                    tab: 'catalog',
+                    q: extractBaseQueryToken(getModelDerivation(selectedModel).baseModel)!,
+                  })}
+                  onClick={(e) => {
+                    const tok = extractBaseQueryToken(getModelDerivation(selectedModel).baseModel)!;
+                    if (onNavigate && isPlainLeftClick(e)) {
+                      e.preventDefault();
+                      onNavigate({ tab: 'catalog', q: tok });
+                    }
+                  }}
+                  className="px-2 py-1 rounded-md border border-lapis/25 bg-lapis-soft text-lapis hover:border-lapis/60 transition-colors"
+                >
+                  Related Derivatives
+                </a>
+              )}
+            </div>
+            <a
+              href={buildAtlasHref({ tab: 'compare', a: selectedModel.id })}
+              onClick={(e) => {
+                if (isPlainLeftClick(e)) {
+                  e.preventDefault();
+                  onCompareModel(selectedModel.id);
+                }
+              }}
+              className="w-full py-2.5 px-4 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-lapis-hover transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+            >
+              Compare with weight-class peer
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+          </div>
         </aside>
       </div>
     </div>

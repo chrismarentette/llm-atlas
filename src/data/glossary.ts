@@ -12,7 +12,13 @@ export type GlossaryKey =
   | 'context-window'
   | 'local-fit'
   | 'tok-s'
-  | 'latency';
+  | 'latency'
+  | 'peer-parity'
+  | 'weight-class'
+  | 'origin-derivation'
+  | 'provenance'
+  | 'blended-price'
+  | 'index-mult';
 
 export interface GlossaryEntry {
   key: GlossaryKey;
@@ -136,6 +142,54 @@ export const GLOSSARY: Record<GlossaryKey, GlossaryEntry> = {
     why: 'Matters most for long prompts and interactive use.',
     tradeoff: 'Prefill is compute-bound, so fast decode tricks like speculative drafting do not shorten it.',
   },
+  'peer-parity': {
+    key: 'peer-parity',
+    term: 'Key Divergences & Peer Parity',
+    short: 'How closely two models match in architecture and where they split',
+    what: 'A side-by-side summary comparing active compute, VRAM, memory offload, decode speed, and weighted overlap across the 8 core architectural techniques.',
+    why: 'Shows whether two models are genuine apples-to-apples peers (matched weight class) or simply solving different size/budget problems.',
+    tradeoff: 'High architectural overlap means similar design choices, not identical benchmark quality or training data.',
+  },
+  'weight-class': {
+    key: 'weight-class',
+    term: 'Weight Class',
+    short: 'Grouping models by total parameter size',
+    what: 'Broad parameter-count buckets (such as compact, mid-flash, heavy-engram, or frontier) that cluster models with comparable storage footprints.',
+    why: 'Comparing inside one weight class isolates architecture decisions instead of letting a much larger model win just by raw scale.',
+    tradeoff: 'A sparse MoE and a dense model in the same weight class can have identical total size but very different active compute and speed.',
+  },
+  'origin-derivation': {
+    key: 'origin-derivation',
+    term: 'Origin & Derivative Check',
+    short: 'Distinguishes original releases from models built on another maker’s weights',
+    what: 'A lineage label separating First-Party Originals from joint collaborations, cross-maker derivatives (fine-tunes, distillations, merges), quantized repacks, and undisclosed entries.',
+    why: 'Prevents derivative releases from being mistaken for brand-new foundation models and lets you trace back to the real base weights.',
+    tradeoff: 'Some releases do not publicly disclose their base checkpoint, so those are flagged for verification rather than guessed.',
+  },
+  provenance: {
+    key: 'provenance',
+    term: 'Field Provenance (W / Ctx / $)',
+    short: 'Where each number came from: Weights, Context, and Price',
+    what: 'Compact status tags on every Master View row showing whether Weights (W), Context window (Ctx), and Price ($) come from curated specs, a live snapshot, vendor disclosure, an estimate, or are unknown/n/a.',
+    why: 'Lets you trust firm numbers and treat rough estimates or unverified API specs with appropriate caution.',
+    tradeoff: 'Closed API models rarely publish exact weight counts, so W is often marked undisclosed or n/a.',
+  },
+  'blended-price': {
+    key: 'blended-price',
+    term: 'Blended $/1M Price',
+    short: 'Typical cost per million tokens using a 3:1 prompt-to-output mix',
+    what: 'A single weighted price per 1 million tokens calculated as 75% input (prompt) price plus 25% output (completion) price.',
+    why: 'Makes it easier to compare API value at a glance without reading separate input and output columns for every model.',
+    tradeoff: 'If your workload writes very long outputs (heavy coding or reasoning), the true bill leans closer to the output price than the blend.',
+  },
+  'index-mult': {
+    key: 'index-mult',
+    term: 'Engine Index Multiplier',
+    short: 'Rough relative decode-speed adjustment per inference runtime',
+    what: 'A calibration factor applied to the bandwidth-bound tok/s estimate to reflect typical kernel efficiency, overhead, and backend behavior for each engine.',
+    why: 'Helps you compare runtimes like llama.cpp, vLLM, MLX, or SGLang on the same hardware rig in one consistent view.',
+    tradeoff: 'Real speed depends heavily on GPU generation, quant format, batch size, and driver version — treat it as a comparative index, not a guaranteed benchmark.',
+  },
 };
 
 export const GLOSSARY_ORDER: GlossaryKey[] = [
@@ -148,4 +202,10 @@ export const GLOSSARY_ORDER: GlossaryKey[] = [
   'mtp',
   'looped-depth',
   'openness',
+  'origin-derivation',
+  'weight-class',
+  'peer-parity',
+  'provenance',
+  'blended-price',
+  'index-mult',
 ];

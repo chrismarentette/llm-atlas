@@ -20,6 +20,7 @@
   --color-focus: #1e3a8a;
   --color-ink-hover: #292524;
   --color-ink-contrast: #ffffff;
+  --color-scrim: rgba(251, 249, 245, 0.70);
 
   /* Status tokens (warn / good / bad) */
   --color-warn-bg: #fffbeb;
@@ -67,6 +68,7 @@ html[data-theme='dark'] {
   --color-focus: #a5bcff;
   --color-ink-hover: #d6d0c6;
   --color-ink-contrast: #141311;
+  --color-scrim: rgba(5, 5, 4, 0.74);
 
   --color-warn-bg: #2a2112;
   --color-warn-border: #5c4517;
@@ -141,6 +143,7 @@ html[data-theme='dark'] {
     --color-focus: #a5bcff;
     --color-ink-hover: #d6d0c6;
     --color-ink-contrast: #141311;
+    --color-scrim: rgba(5, 5, 4, 0.74);
     --color-warn-bg: #2a2112;
     --color-warn-border: #5c4517;
     --color-warn-ink: #f2d29b;
