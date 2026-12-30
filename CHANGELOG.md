@@ -14,6 +14,14 @@ We use plain three-number versioning (`MAJOR.MINOR.PATCH`) so updates stay predi
 
 ---
 
+## [1.1.2] — 2026-12-30
+
+Master View layout cleanup.
+
+### Fixes
+- Removed duplicate Local/Open/Closed access summary cards and repeated legend badges from the Master View header (access facet tabs are the single filter/count control).
+- Removed duplicated section title next to the access badge and repeated "Local-Open" chapter kicker wording; tightened header copy.
+
 ## [1.1.1] — 2026-12-30
 
 Dark-mode contrast patch.

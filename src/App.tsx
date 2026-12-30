@@ -732,7 +732,7 @@ export default function App() {
 
   const chapterHeading: Record<AtlasTab, { kicker: string; title: string; subtitle: string }> = {
     catalog: {
-      kicker: `Chapter 00 · Unified Master View · Local-Open, API-Open & Closed Cloud`,
+      kicker: 'Chapter 00 · Unified Master View',
       title: 'Unified Local / Open / Closed Model Atlas',
       subtitle:
         'Facet curated baselines and live snapshot rows together by access (Local, Open, Closed), family, weight class, and modality — with field-level provenance and honest unknown/estimate markers.',

@@ -18,7 +18,6 @@ import {
   ACCESS_DESCRIPTIONS,
   ACCESS_LABELS,
   ACCESS_ORDER,
-  ACCESS_SHORT_LABELS,
   MODALITY_LABELS,
   PROVENANCE_LABELS,
   PROVENANCE_STYLES,
@@ -301,39 +300,6 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <button
-            type="button"
-            onClick={() => setAccessFilter('all')}
-            className={`text-left rounded-lg border px-3 py-2 transition-colors cursor-pointer ${
-              accessFilter === 'all'
-                ? 'border-lapis bg-lapis-soft'
-                : 'border-border-hairline bg-canvas hover:border-border-strong'
-            }`}
-          >
-            <div className="text-[10px] uppercase tracking-wide text-ink-muted">All models</div>
-            <div className="font-mono text-lg font-semibold text-ink tabular-nums">{unifiedRows.length}</div>
-          </button>
-          {ACCESS_ORDER.map((access) => (
-            <button
-              key={access}
-              type="button"
-              onClick={() => setAccessFilter(access)}
-              className={`text-left rounded-lg border px-3 py-2 transition-colors cursor-pointer ${
-                accessFilter === access
-                  ? 'border-lapis bg-lapis-soft'
-                  : 'border-border-hairline bg-canvas hover:border-border-strong'
-              }`}
-            >
-              <div className="text-[10px] uppercase tracking-wide text-ink-muted">
-                {ACCESS_SHORT_LABELS[access]}
-              </div>
-              <div className="font-mono text-lg font-semibold text-ink tabular-nums">
-                {accessCounts[access]}
-              </div>
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* Facet bar */}
@@ -437,15 +403,6 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
               Showing <strong className="text-ink">{filteredRows.length}</strong> of {unifiedRows.length} unified
               rows{activeFilterCount > 0 ? ` · ${activeFilterCount} facet${activeFilterCount === 1 ? '' : 's'} active` : ''}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <AccessBadge access="local-open" /> self-hostable
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <AccessBadge access="api-open" /> open weights via API
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <AccessBadge access="closed-api" /> proprietary cloud
-            </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {activeFilterCount > 0 && (
@@ -509,9 +466,6 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
                       <ChevronDown className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
                     )}
                     <AccessBadge access={access} />
-                    <span className="font-serif text-base font-medium text-ink truncate">
-                      {ACCESS_LABELS[access]}
-                    </span>
                     <span className="font-mono text-xs text-ink-muted tabular-nums">
                       {rows.length} row{rows.length === 1 ? '' : 's'}
                     </span>
