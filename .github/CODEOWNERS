@@ -1,0 +1,7 @@
+# Maintainer review ownership for registry data, validation, and automation.
+# Solo-maintained repo: all paths route to the repository owner.
+/data/engines.json @chrismarentette
+/data/veracity.json @chrismarentette
+/scripts/ @chrismarentette
+/.github/workflows/ @chrismarentette
+/.github/ISSUE_TEMPLATE/ @chrismarentette

@@ -12,6 +12,25 @@ All engines live in [`data/engines.json`](./data/engines.json). You can contribu
    node scripts/validate-engines.mjs
    ```
 
+### What Happens After an Issue Form Submission
+
+1. The issue is automatically labeled `engine-submission` (and `unverified`).
+2. A **maintainer** reviews the submission and applies the **`engine-approved`** label. The automation does not run until both labels are present.
+3. The [`Engine Submission PR`](./.github/workflows/engine-submission.yml) workflow parses the issue form with `scripts/issue-form-parser.mjs`, validates required fields, HTTPS public repository URL, category, license, formats, and duplicate `id`/`repoUrl`, sanitizes free text (strips HTML, backticks, control characters), and appends a single entry with `"status": ["UNVERIFIED"]`.
+4. If valid, it runs `scripts/validate-engines.mjs` and the parser tests, opens a **draft** pull request (`engine-submission/issue-<n>`) with labels `engine-submission` and `needs-review`, and comments on the issue. If invalid, it comments the exact field errors and opens no PR.
+5. **Maintainer approval & merge:** the draft PR requires manual review and merge. There is **no auto-merge**, the workflow never upgrades `VERIFIED`, uses least-privilege `GITHUB_TOKEN` permissions (`contents: write`, `pull-requests: write`, `issues: write` scoped to the job), and never accesses secrets or private data. CODEOWNERS routes `data/engines.json`, `scripts/`, and `.github/` to the repository owner.
+
+### Local Dry-Run (no GitHub writes)
+
+```bash
+node scripts/issue-form-parser.mjs \
+  --issue-file scripts/fixtures/issue-valid.md \
+  --issue-number 123 --data data/engines.json \
+  --apply --pr-body /tmp/pr-body.md --summary /tmp/summary.md
+npm run test:submission
+npm run validate:engines        # schema + duplicate checks; --check-urls=5 for opt-in reachability sample
+```
+
 ### Entry Schema Example
 
 ```json

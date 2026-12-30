@@ -1,0 +1,119 @@
+name: Engine Submission PR
+
+# Turns an approved "Submit Inference Engine" issue into a DRAFT pull request.
+# Safety properties:
+#  - Issue must carry both `engine-submission` and maintainer-applied `engine-approved` labels.
+#  - Entry is always appended as UNVERIFIED; verified entries are never modified.
+#  - Uses the scoped GITHUB_TOKEN only; no repository secrets, no auto-merge.
+#  - Generated branch/PR is a draft and requires human review + merge.
+on:
+  issues:
+    types: [opened, labeled, edited, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: 'engine-submission-${{ github.event.issue.number }}'
+  cancel-in-progress: true
+
+jobs:
+  engine-submission:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: >-
+      github.event.issue.pull_request == null &&
+      contains(github.event.issue.labels.*.name, 'engine-submission') &&
+      contains(github.event.issue.labels.*.name, 'engine-approved')
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Export issue form body to file
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            fs.writeFileSync(`${process.env.RUNNER_TEMP}/issue-body.md`, context.payload.issue.body || '', 'utf8');
+
+      - name: Parse and validate issue form
+        id: parse
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+        run: |
+          node scripts/issue-form-parser.mjs \
+            --issue-file "$RUNNER_TEMP/issue-body.md" \
+            --issue-number "$ISSUE_NUMBER" \
+            --issue-title "$ISSUE_TITLE" \
+            --data data/engines.json \
+            --apply \
+            --pr-body "$RUNNER_TEMP/pr-body.md" \
+            --summary "$RUNNER_TEMP/summary.md" \
+            --github-output "$GITHUB_OUTPUT"
+
+      - name: Validate updated registry and automation tests
+        if: steps.parse.outputs.valid == 'true'
+        run: |
+          node scripts/validate-engines.mjs
+          node --test scripts/test-issue-form.mjs
+
+      - name: Open draft pull request
+        id: pr
+        if: steps.parse.outputs.valid == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: main
+          branch: engine-submission/issue-${{ github.event.issue.number }}
+          delete-branch: true
+          draft: true
+          labels: engine-submission, needs-review
+          add-paths: data/engines.json
+          commit-message: "feat(engines): draft submission from issue #${{ github.event.issue.number }}"
+          title: "feat(engines): add ${{ steps.parse.outputs.engine_name }} (issue #${{ github.event.issue.number }})"
+          body-path: ${{ runner.temp }}/pr-body.md
+          author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+          committer: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+
+      - name: Comment result on issue
+        if: always() && steps.parse.outcome == 'success'
+        uses: actions/github-script@v7
+        env:
+          VALID: ${{ steps.parse.outputs.valid }}
+          ENGINE_ID: ${{ steps.parse.outputs.engine_id }}
+          PR_URL: ${{ steps.pr.outputs.pull-request-url }}
+        with:
+          script: |
+            const fs = require('fs');
+            const summaryPath = `${process.env.RUNNER_TEMP}/summary.md`;
+            let summary = fs.existsSync(summaryPath) ? fs.readFileSync(summaryPath, 'utf8') : '';
+            if (process.env.VALID === 'true') {
+              const link = process.env.PR_URL ? `\nDraft PR: ${process.env.PR_URL}\n` : '\nDraft PR created.\n';
+              summary += `\n${link}\nA maintainer will review source, license, and metadata before this entry can be merged or upgraded from \`UNVERIFIED\`.`;
+            } else {
+              summary += '\nFix the issue form fields above, then ask a maintainer to re-apply the `engine-approved` label (or edit the issue).';
+            }
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: summary.slice(0, 60000),
+            });
+
+      - name: Fail on invalid submission
+        if: steps.parse.outputs.valid != 'true'
+        run: |
+          echo "::error::Engine submission validation failed; see issue comment for details."
+          exit 1
