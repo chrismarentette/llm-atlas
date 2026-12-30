@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 MoE Architecture Atlas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            surface: '#09090b',
+            panel: '#111115',
+            panelHover: '#18181e',
+            borderSubtle: '#27272a',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+    .grid-bg {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .tab-btn {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .tab-btn.active {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.04);
+    }
+    .glow-cyan { box-shadow: 0 0 18px rgba(6, 182, 212, 0.25); }
+    .glow-emerald { box-shadow: 0 0 18px rgba(16, 185, 129, 0.25); }
+    .glow-orange { box-shadow: 0 0 18px rgba(249, 115, 22, 0.25); }
+    .glow-purple { box-shadow: 0 0 18px rgba(168, 85, 247, 0.25); }
+    .glow-pink { box-shadow: 0 0 18px rgba(236, 72, 153, 0.25); }
+    .glow-amber { box-shadow: 0 0 18px rgba(245, 158, 11, 0.25); }
+
+    .svg-node {
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+    .svg-node:hover {
+      filter: brightness(1.25);
+    }
+    .matrix-cell {
+      transition: all 0.15s ease;
+    }
+    .matrix-col-highlight {
+      background-color: rgba(255, 255, 255, 0.06) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen grid-bg flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Brand & Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 via-purple-500/20 to-emerald-500/20 border border-zinc-700/80 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">2026 MoE Architecture Atlas</h1>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-zinc-800 text-zinc-300 border border-zinc-700">12 Frontier Architectures</span>
+            </div>
+            <p class="text-xs text-zinc-400">Interactive comparative analysis of Sparsity, Hybrid Attention, Offloaded Memory, LatentMoE &amp; Looped Depth</p>
+          </div>
+        </div>
+
+        <!-- Tab Switcher -->
+        <nav class="flex flex-wrap gap-1.5 bg-zinc-900/80 p-1 rounded-xl border border-zinc-800" role="tablist">
+          <button onclick="switchTab('map')" id="tab-btn-map" class="tab-btn active px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 border border-transparent hover:text-zinc-200">
+            1. Sparsity &amp; Scale Map
+          </button>
+          <button onclick="switchTab('diff')" id="tab-btn-diff" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 border border-transparent hover:text-zinc-200">
+            2. Side-by-Side Diff
+          </button>
+          <button onclick="switchTab('matrix')" id="tab-btn-matrix" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 border border-transparent hover:text-zinc-200">
+            3. Similarity Matrix
+          </button>
+          <button onclick="switchTab('qwen')" id="tab-btn-qwen" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 border border-transparent hover:text-zinc-200">
+            4. Qwen3 &rarr; Qwen4
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: SPARSITY & SCALE MAP                               -->
+    <!-- ========================================================= -->
+    <section id="tab-map" class="space-y-5">
+      <!-- Filter Bar & Family Legend -->
+      <div class="bg-panel border border-zinc-800 rounded-2xl p-4 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2" id="map-filters">
+            <span class="text-xs font-mono uppercase tracking-wider text-zinc-500 mr-1">Filter:</span>
+            <!-- Buttons injected by JS -->
+          </div>
+          <!-- Family Legend -->
+          <div class="flex flex-wrap items-center gap-3 text-xs text-zinc-400">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>Qwen</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>DeepSeek</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-orange-400"></span>Mistral</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>Tencent Hy4</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-pink-400"></span>Inkling / Looped</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Kimi / GLM / Nemotron / MiniMax</span>
+          </div>
+        </div>
+        <!-- Special Badge Legend -->
+        <div class="flex flex-wrap items-center gap-5 pt-2 border-t border-zinc-800/80 text-xs text-zinc-400">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full border-2 border-dashed border-cyan-400/80 flex items-center justify-center"><span class="w-2 h-2 rounded-full bg-cyan-400"></span></span>
+            <span>Dashed Halo = Offloaded N-gram / Engram Memory (Host RAM / DDR)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full border-2 border-pink-400/80 flex items-center justify-center"><span class="w-2.5 h-2.5 rounded-full border border-pink-300 bg-pink-500/40"></span></span>
+            <span>Double Ring = Looped / Recurrent Depth (Base &rarr; Effective Active)</span>
+          </div>
+          <div class="ml-auto text-zinc-500 font-mono text-[11px]">Click any node to inspect details</div>
+        </div>
+      </div>
+
+      <!-- Scatter Plot + Inspector Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Interactive SVG Scatter Plot -->
+        <div class="lg:col-span-8 bg-panel border border-zinc-800 rounded-2xl p-4 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-semibold text-zinc-200">Total Parameters vs. Active Parameters per Token <span class="text-zinc-500 font-mono font-normal">(Log-Log Scale)</span></h2>
+            <span id="visible-count" class="text-xs font-mono text-zinc-400">Showing 12 / 12 models</span>
+          </div>
+          <div id="scatter-container" class="w-full relative" style="aspect-ratio: 16 / 10; min-height: 360px;">
+            <svg id="scatter-svg" class="w-full h-full select-none"></svg>
+            <!-- Floating Hover Tooltip -->
+            <div id="scatter-tooltip" class="pointer-events-none hidden absolute z-30 bg-zinc-950/95 border border-zinc-700 rounded-xl p-3 shadow-2xl max-w-xs backdrop-blur-md">
+            </div>
+          </div>
+        </div>
+
+        <!-- Click-to-Inspect Detail Card -->
+        <div id="inspector-card" class="lg:col-span-4 bg-panel border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: SIDE-BY-SIDE ARCHITECTURE DIFF                     -->
+    <!-- ========================================================= -->
+    <section id="tab-diff" class="hidden space-y-5">
+      <!-- Model Selectors & Quick Presets -->
+      <div class="bg-panel border border-zinc-800 rounded-2xl p-4 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="select-model-a" class="block text-xs font-mono uppercase tracking-wider text-zinc-400 mb-1.5">Architecture A</label>
+            <select id="select-model-a" onchange="renderDiff()" class="w-full bg-zinc-900 border border-zinc-700 text-zinc-100 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-cyan-500"></select>
+          </div>
+          <div>
+            <label for="select-model-b" class="block text-xs font-mono uppercase tracking-wider text-zinc-400 mb-1.5">Architecture B</label>
+            <select id="select-model-b" onchange="renderDiff()" class="w-full bg-zinc-900 border border-zinc-700 text-zinc-100 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500"></select>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-zinc-800/80">
+          <span class="text-xs font-mono text-zinc-500 mr-1">Presets:</span>
+          <button onclick="setDiffPreset('qwen38-flash-next', 'deepseek-v41-flash')" class="px-2.5 py-1 rounded-lg text-xs bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 transition">Qwen3.8-Flash-Next vs DeepSeek-V4.1-Flash</button>
+          <button onclick="setDiffPreset('hy4-flash', 'mistral-5-nano')" class="px-2.5 py-1 rounded-lg text-xs bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 transition">Tencent Hy4 Flash vs Mistral 5 Nano</button>
+          <button onclick="setDiffPreset('inkling-2-mini', 'glm-54')" class="px-2.5 py-1 rounded-lg text-xs bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 transition">Inkling 2 Mini vs GLM-5.4 (Looped)</button>
+          <button onclick="setDiffPreset('kimi-k3', 'nemotron-3-ultra')" class="px-2.5 py-1 rounded-lg text-xs bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 transition">Kimi K3 vs Nemotron 3 Ultra</button>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Comparison Panels -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5" id="diff-container">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: TECHNIQUE SIMILARITY MATRIX                        -->
+    <!-- ========================================================= -->
+    <section id="tab-matrix" class="hidden space-y-5">
+      <!-- Selected Technique Explanation Banner -->
+      <div id="technique-info-banner" class="bg-panel border border-zinc-800 rounded-2xl p-5 transition-all">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2.5">
+            <span class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">TECHNIQUE INSPECTOR</span>
+            <h3 id="tech-banner-title" class="text-base font-bold text-white">Click any column header below to highlight shared innovations</h3>
+          </div>
+          <span id="tech-banner-count" class="text-xs font-mono text-zinc-400">8 Core 2026 Techniques</span>
+        </div>
+        <p id="tech-banner-desc" class="text-sm text-zinc-400 leading-relaxed">
+          The 2026 MoE landscape converges around extreme sparsity, hybrid linear/sparse attention, host-RAM offloaded N-gram/Engram tables, low-rank LatentMoE projections, looped depth, upgraded residual streams, built-in speculative drafters, and native FP4/Muon training. Select a column header to inspect which models adopt it.
+        </p>
+      </div>
+
+      <!-- Heatmap Table -->
+      <div class="bg-panel border border-zinc-800 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[920px]" id="similarity-matrix-table">
+            <!-- Populated dynamically by JS -->
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: QWEN3 -> QWEN4 EVOLUTION                           -->
+    <!-- ========================================================= -->
+    <section id="tab-qwen" class="hidden space-y-5">
+      <div class="bg-panel border border-zinc-800 rounded-2xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+          <div>
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-cyan-400 glow-cyan"></span>
+              Qwen3 &rarr; Qwen4 Architectural Progression
+            </h2>
+            <p class="text-sm text-zinc-400 mt-0.5">How Alibaba's Qwen family evolved from pure softmax MoEs to 3:1 Gated DeltaNet + Qwen Sparse Attention (QSA) with offloaded N-gram memory.</p>
+          </div>
+          <span class="text-xs font-mono px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 self-start sm:self-center">4-Stage Delta Analysis</span>
+        </div>
+      </div>
+
+      <!-- 4-Stage Visual Progression Flow -->
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" id="qwen-evolution-grid">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Architectural Delta Summary Table -->
+      <div class="bg-panel border border-zinc-800 rounded-2xl p-5">
+        <h3 class="text-sm font-semibold text-zinc-200 mb-3">Key Subsystem Deltas Across Qwen Generations</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm border-collapse min-w-[700px]">
+            <thead>
+              <tr class="border-b border-zinc-800 text-zinc-400 font-mono text-xs">
+                <th class="py-2.5 px-3">Subsystem</th>
+                <th class="py-2.5 px-3">Stage 1: Qwen3</th>
+                <th class="py-2.5 px-3">Stage 2: Qwen3.5 / 3.8-Max</th>
+                <th class="py-2.5 px-3 text-cyan-300">Stage 3: Qwen3.8-Flash-Next</th>
+                <th class="py-2.5 px-3 text-cyan-400">Stage 4: Qwen4</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-800/70 text-zinc-300">
+              <tr>
+                <td class="py-3 px-3 font-medium text-zinc-200">Attention Mix</td>
+                <td class="py-3 px-3">100% Pure Softmax GQA</td>
+                <td class="py-3 px-3">3:1 Gated DeltaNet + Gated Attn</td>
+                <td class="py-3 px-3 text-cyan-200">3:1 Gated DeltaNet + QSA (MQA Indexer)</td>
+                <td class="py-3 px-3 text-cyan-300 font-medium">Production 3:1 GDN + QSA</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 font-medium text-zinc-200">MoE Routing</td>
+                <td class="py-3 px-3">128E (top-8, no shared)</td>
+                <td class="py-3 px-3">256–512E (top-8/10 + 1 shared)</td>
+                <td class="py-3 px-3 text-cyan-200">Ultra-sparse 125B-A6B (+ shared)</td>
+                <td class="py-3 px-3 text-cyan-300 font-medium">Ultra-sparse 35B-A3B (+ shared)</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 font-medium text-zinc-200">Residual &amp; Pos</td>
+                <td class="py-3 px-3">Standard Residual, Full RoPE</td>
+                <td class="py-3 px-3">Standard Residual, 25% Partial RoPE</td>
+                <td class="py-3 px-3 text-cyan-200">Gated Residual, Partial RoPE</td>
+                <td class="py-3 px-3 text-cyan-300 font-medium">Gated Residual, Partial RoPE</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 font-medium text-zinc-200">Memory &amp; Drafting</td>
+                <td class="py-3 px-3">None</td>
+                <td class="py-3 px-3">Multi-Token Prediction (MTP)</td>
+                <td class="py-3 px-3 text-cyan-200">51B N-gram (DDR offload) + 4B MTP</td>
+                <td class="py-3 px-3 text-cyan-300 font-medium">20B N-gram PLE (DDR offload) + MTP</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 font-medium text-zinc-200">Optimizer</td>
+                <td class="py-3 px-3">AdamW</td>
+                <td class="py-3 px-3">AdamW</td>
+                <td class="py-3 px-3 text-cyan-200">Muon + AdamW Hybrid</td>
+                <td class="py-3 px-3 text-cyan-300 font-medium">Muon + AdamW Hybrid</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-zinc-800/80 bg-zinc-950/60 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
+      <span>2026 MoE Architecture Atlas &mdash; Interactive Technical Reference</span>
+      <span class="font-mono">Data covers 12 frontier sparse architectures (2025–2026)</span>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- DATA & APPLICATION LOGIC                                  -->
+  <!-- ========================================================= -->
+  <script>
+    // Family Color Palette Definitions
+    const FAMILIES = {
+      qwen:     { name: 'Qwen',     color: '#22d3ee', bg: 'rgba(34, 211, 238, 0.14)', border: 'rgba(34, 211, 238, 0.45)', text: 'text-cyan-400',    badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' },
+      deepseek: { name: 'DeepSeek', color: '#34d399', bg: 'rgba(52, 211, 153, 0.14)', border: 'rgba(52, 211, 153, 0.45)', text: 'text-emerald-400', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+      mistral:  { name: 'Mistral',  color: '#fb923c', bg: 'rgba(251, 146, 60, 0.14)', border: 'rgba(251, 146, 60, 0.45)', text: 'text-orange-400',  badge: 'bg-orange-500/15 text-orange-300 border-orange-500/30' },
+      tencent:  { name: 'Tencent',  color: '#c084fc', bg: 'rgba(192, 132, 252, 0.14)',border: 'rgba(192, 132, 252, 0.45)',text: 'text-purple-400',  badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30' },
+      inkling:  { name: 'Inkling',  color: '#f472b6', bg: 'rgba(244, 114, 182, 0.14)',border: 'rgba(244, 114, 182, 0.45)',text: 'text-pink-400',    badge: 'bg-pink-500/15 text-pink-300 border-pink-500/30' },
+      amber:    { name: 'Other',    color: '#fbbf24', bg: 'rgba(251, 191, 36, 0.14)', border: 'rgba(251, 191, 36, 0.45)', text: 'text-amber-400',   badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30' }
+    };
+
+    // 8 Core 2026 Architectural Techniques
+    const TECHNIQUES = [
+      {
+        id: 'hybridLinear',
+        short: 'Hybrid Linear / SSM',
+        full: 'Hybrid Linear / SSM Attention (GDN, GDP, KDA, Mamba)',
+        desc: 'Replaces 75% of quadratic softmax attention layers with sub-quadratic linear recurrence or state-space layers (Gated DeltaNet, Gated DeltaProduct, Kimi Delta Attention, Mamba-2) to slash KV cache and unlock linear-time long context.'
+      },
+      {
+        id: 'sparseAttn',
+        short: 'Sparse / Compressed Attn',
+        full: 'Sparse / Compressed Attention (QSA, CSA2/DSA, IndexPool, MSA, MLA)',
+        desc: 'Compresses KV states into low-rank latents (MLA) or uses lightweight micro-block/indexer routing (QSA, CSA2, IndexPool, MSA) so full-attention layers only attend to the most relevant token blocks.'
+      },
+      {
+        id: 'engram',
+        short: 'Offloaded N-gram / Engram',
+        full: 'Offloaded N-gram / Engram Memory',
+        desc: 'Decouples static world knowledge from GPU HBM by storing massive 20B–63.5B N-gram / Engram lookup tables in cheap host DDR RAM, prefetched asynchronously during token generation with near-zero latency overhead.'
+      },
+      {
+        id: 'latentMoe',
+        short: 'LatentMoE',
+        full: 'LatentMoE (Low-Rank Expert Space)',
+        desc: 'Projects token hidden states into a compressed low-rank latent dimension before expert routing and FFN computation, drastically reducing MoE all-to-all communication and parameter memory bandwidth.'
+      },
+      {
+        id: 'looped',
+        short: 'Looped Depth',
+        full: 'Looped / Recurrent Depth',
+        desc: 'Reuses a physical block of transformer layers multiple times (e.g., 2x or 3x) with progressive or gated state updates, multiplying effective reasoning depth without increasing parameter count or VRAM footprint.'
+      },
+      {
+        id: 'residual',
+        short: 'Residual Upgrades',
+        full: 'Residual Stream Upgrades (Gated Residual, mHC, AttnRes, Gated Progressive)',
+        desc: 'Replaces standard additive residual connections (x + f(x)) with learned gating, manifold-constrained hyper-connections (mHC), or Attention Residuals to stabilize ultra-deep or ultra-sparse training.'
+      },
+      {
+        id: 'drafter',
+        short: 'Speculative Drafter',
+        full: 'Built-in Speculative Drafter (MTP, DFly2, DSpark)',
+        desc: 'Integrates native Multi-Token Prediction (MTP) heads or dedicated lightweight multi-layer drafters (DFly2, DSpark) directly into pretraining for 2x–4x lossless decoding speedups.'
+      },
+      {
+        id: 'muonFp4',
+        short: 'Muon / Native FP4',
+        full: 'Muon Optimizer / Native FP4 (MXFP4 / NVFP4)',
+        desc: 'Adopts orthogonalized momentum optimization (Muon) for 2D weight matrices alongside native microscaling FP4 (MXFP4 / NVFP4) training and inference for maximum compute efficiency.'
+      }
+    ];
+
+    // Complete Dataset for All 12 Frontier MoE Models
+    const MODELS = [
+      {
+        id: 'qwen3-235b',
+        name: 'Qwen3-235B-A22B',
+        shortName: 'Qwen3-235B',
+        org: 'Alibaba Qwen',
+        family: 'qwen',
+        totalB: 235,
+        activeB: 22,
+        totalDisplay: '235B',
+        activeDisplay: '22B',
+        sparsityPct: 9.4,
+        engramB: 0,
+        looped: false,
+        localFit: false,
+        summary: 'Classic pure-softmax MoE baseline from the Qwen3 era. High active ratio (9.4%) with 128 experts and no shared expert.',
+        experts: { total: 128, activeRouted: 8, shared: 0, latent: false },
+        layerPatternTitle: 'Pure Softmax Transformer Stack',
+        layerBlocks: [
+          { label: 'Softmax GQA + MoE', color: '#22d3ee', count: 4, note: '100% Full RoPE' }
+        ],
+        extras: {
+          memory: 'None (All weights in HBM)',
+          kv: 'Standard GQA (Full RoPE)',
+          drafter: 'None (Standard AR)',
+          quantOpt: 'BF16/FP8 • AdamW'
+        },
+        tags: [],
+        tech: { hybridLinear: 0, sparseAttn: 0, engram: 0, latentMoe: 0, looped: 0, residual: 0, drafter: 0, muonFp4: 0 },
+        techNotes: {}
+      },
+      {
+        id: 'qwen38-max',
+        name: 'Qwen3.5 / 3.8-Max',
+        shortName: 'Qwen3.8-Max',
+        org: 'Alibaba Qwen',
+        family: 'qwen',
+        totalB: 2400,
+        activeB: 95,
+        totalDisplay: '2.4T (also 35B-A3B)',
+        activeDisplay: '95B',
+        sparsityPct: 4.0,
+        engramB: 0,
+        looped: false,
+        localFit: false,
+        summary: 'Flagship scale-out of the 3:1 Gated DeltaNet + Gated Attention hybrid architecture with 512 experts, 25% Partial RoPE, and MTP.',
+        experts: { total: 512, activeRouted: 10, shared: 1, latent: false },
+        layerPatternTitle: '3:1 Gated DeltaNet + Gated Attention',
+        layerBlocks: [
+          { label: 'Gated DeltaNet', color: '#06b6d4', count: 3, note: 'Linear O(N)' },
+          { label: 'Gated Attention', color: '#38bdf8', count: 1, note: '25% Partial RoPE' }
+        ],
+        extras: {
+          memory: 'None (HBM-resident)',
+          kv: '75% Linear State + 25% Gated GQA',
+          drafter: 'Multi-Token Prediction (MTP)',
+          quantOpt: 'FP8 • AdamW'
+        },
+        tags: ['hybridLinear'],
+        tech: { hybridLinear: 2, sparseAttn: 0, engram: 0, latentMoe: 0, looped: 0, residual: 0, drafter: 2, muonFp4: 0 },
+        techNotes: { hybridLinear: '3:1 Gated DeltaNet', drafter: 'MTP' }
+      },
+      {
+        id: 'qwen38-flash-next',
+        name: 'Qwen3.8-Flash-Next',
+        shortName: 'Qwen3.8-Flash-Next',
+        org: 'Alibaba Qwen',
+        family: 'qwen',
+        totalB: 180, // 125B MoE + 51B N-gram + 4B MTP
+        backboneB: 125,
+        activeB: 6,
+        totalDisplay: '180B (125B MoE + 51B N-gram + 4B MTP)',
+        activeDisplay: '6B',
+        sparsityPct: 3.3,
+        engramB: 51,
+        looped: false,
+        localFit: true,
+        summary: 'Experimental Qwen4 blueprint: replaces Gated Attention with Qwen Sparse Attention (QSA), adds Gated Residual, 51B DDR-offloadable N-gram memory, and Muon.',
+        experts: { total: 256, activeRouted: 8, shared: 1, latent: false },
+        layerPatternTitle: '3:1 Gated DeltaNet + Qwen Sparse Attn (QSA)',
+        layerBlocks: [
+          { label: 'Gated DeltaNet', color: '#06b6d4', count: 3, note: 'Linear O(N)' },
+          { label: 'QSA (MQA Indexer)', color: '#67e8f9', count: 1, note: 'Micro-block Sparse' }
+        ],
+        extras: {
+          memory: '51B N-gram Embedding (DDR Offloadable)',
+          kv: '75% Linear + 25% QSA Sparse',
+          drafter: '4B Built-in MTP Drafter',
+          quantOpt: 'Muon + AdamW Hybrid'
+        },
+        tags: ['hybridLinear', 'sparseAttn', 'engram', 'local'],
+        tech: { hybridLinear: 2, sparseAttn: 2, engram: 2, latentMoe: 0, looped: 0, residual: 2, drafter: 2, muonFp4: 2 },
+        techNotes: { hybridLinear: '3:1 GDN', sparseAttn: 'QSA (MQA Indexer)', engram: '51B N-gram (DDR)', residual: 'Gated Residual', drafter: '4B MTP', muonFp4: 'Muon + AdamW' }
+      },
+      {
+        id: 'qwen4-35b',
+        name: 'Qwen4-35B-A3B',
+        shortName: 'Qwen4-35B',
+        org: 'Alibaba Qwen',
+        family: 'qwen',
+        totalB: 55, // 35B MoE + 20B N-gram
+        backboneB: 35,
+        activeB: 3,
+        totalDisplay: '55B (35B MoE + 20B N-gram)',
+        activeDisplay: '3B',
+        sparsityPct: 5.5,
+        engramB: 20,
+        looped: false,
+        localFit: true,
+        summary: 'Production rollout of the Qwen4 architecture: ultra-sparse 3B active backbone with QSA + GDN, Gated Residual, and 20B N-gram PLE offloaded to host RAM.',
+        experts: { total: 256, activeRouted: 8, shared: 1, latent: false },
+        layerPatternTitle: '3:1 Gated DeltaNet + QSA (Production)',
+        layerBlocks: [
+          { label: 'Gated DeltaNet', color: '#06b6d4', count: 3, note: 'Linear O(N)' },
+          { label: 'QSA Sparse Attn', color: '#67e8f9', count: 1, note: 'Micro-block MQA' }
+        ],
+        extras: {
+          memory: '20B N-gram PLE (Host DDR Offload)',
+          kv: '75% Linear + 25% QSA Sparse',
+          drafter: 'Built-in MTP',
+          quantOpt: 'Muon + AdamW • Local-Friendly'
+        },
+        tags: ['hybridLinear', 'sparseAttn', 'engram', 'local'],
+        tech: { hybridLinear: 2, sparseAttn: 2, engram: 2, latentMoe: 0, looped: 0, residual: 2, drafter: 2, muonFp4: 2 },
+        techNotes: { hybridLinear: '3:1 GDN', sparseAttn: 'QSA', engram: '20B N-gram PLE', residual: 'Gated Residual', drafter: 'MTP', muonFp4: 'Muon' }
+      },
+      {
+        id: 'deepseek-v3',
+        name: 'DeepSeek-V3',
+        shortName: 'DeepSeek-V3',
+        org: 'DeepSeek',
+        family: 'deepseek',
+        totalB: 671,
+        activeB: 37,
+        totalDisplay: '671B',
+        activeDisplay: '37B',
+        sparsityPct: 5.5,
+        engramB: 0,
+        looped: false,
+        localFit: false,
+        summary: 'Pioneered Multi-head Latent Attention (MLA), Aux-Loss-Free load balancing, FP8 mixed-precision training, and MTP at 671B scale.',
+        experts: { total: 256, activeRouted: 8, shared: 1, latent: false },
+        layerPatternTitle: 'Uniform MLA + Fine-Grained MoE',
+        layerBlocks: [
+          { label: 'MLA + Aux-Free MoE', color: '#10b981', count: 4, note: 'Low-rank KV Latent' }
+        ],
+        extras: {
+          memory: 'None (HBM-resident)',
+          kv: 'MLA (Compressed Latent KV)',
+          drafter: 'Multi-Token Prediction (MTP)',
+          quantOpt: 'Native FP8 • AdamW'
+        },
+        tags: ['sparseAttn'],
+        tech: { hybridLinear: 0, sparseAttn: 2, engram: 0, latentMoe: 0, looped: 0, residual: 0, drafter: 2, muonFp4: 0 },
+        techNotes: { sparseAttn: 'MLA', drafter: 'MTP' }
+      },
+      {
+        id: 'deepseek-v41-flash',
+        name: 'DeepSeek-V4.1-Flash',
+        shortName: 'DeepSeek-V4.1-Flash',
+        org: 'DeepSeek',
+        family: 'deepseek',
+        totalB: 552,
+        backboneB: 490,
+        activeB: 16,
+        totalDisplay: '552B (incl. Engram)',
+        activeDisplay: '16B decode / 8B prefill',
+        sparsityPct: 2.9,
+        engramB: 62,
+        looped: false,
+        localFit: false,
+        summary: 'Asymmetric 40-layer Causal Encoder-Decoder with pure CSA2 + FP4 KV cache, Single-Pass mHC residuals, Engram memory, and DSpark speculative drafter.',
+        experts: { total: 384, activeRouted: 6, shared: 1, latent: false },
+        layerPatternTitle: '40L Causal Encoder-Decoder (20L + 20L)',
+        layerBlocks: [
+          { label: '20L Causal Encoder (8B active)', color: '#059669', count: 2, note: 'Pure CSA2 + FP4 KV' },
+          { label: '20L Causal Decoder (16B active)', color: '#34d399', count: 2, note: 'Single-Pass mHC' }
+        ],
+        extras: {
+          memory: 'Engram Memory (Host RAM Offload)',
+          kv: 'Pure CSA2 + Native FP4 KV Cache',
+          drafter: 'DSpark Speculative Drafter',
+          quantOpt: 'FP4 KV • Single-Pass mHC'
+        },
+        tags: ['sparseAttn', 'engram'],
+        tech: { hybridLinear: 0, sparseAttn: 2, engram: 2, latentMoe: 0, looped: 0, residual: 2, drafter: 2, muonFp4: 1 },
+        techNotes: { sparseAttn: 'Pure CSA2 + FP4 KV', engram: 'Engram', residual: 'Single-Pass mHC', drafter: 'DSpark', muonFp4: 'FP4 KV' }
+      },
+      {
+        id: 'mistral-5-nano',
+        name: 'Mistral 5 Nano',
+        shortName: 'Mistral 5 Nano',
+        org: 'Mistral AI',
+        family: 'mistral',
+        totalB: 95.2,
+        activeB: 6.7,
+        totalDisplay: '95.2B',
+        activeDisplay: '6.7B',
+        sparsityPct: 7.0,
+        engramB: 0,
+        looped: false,
+        localFit: true,
+        summary: 'Ultra-efficient single-H200 powerhouse combining Gated DeltaProduct (GDP) linear layers with sparse MQA, 512 experts, Muon optimizer, and native MXFP4.',
+        experts: { total: 512, activeRouted: 10, shared: 1, latent: false },
+        layerPatternTitle: 'Hybrid Gated DeltaProduct (GDP) + Sparse MQA',
+        layerBlocks: [
+          { label: 'Gated DeltaProduct', color: '#ea580c', count: 3, note: 'Linear Recurrence' },
+          { label: 'Sparse MQA', color: '#fb923c', count: 1, note: 'Compressed KV' }
+        ],
+        extras: {
+          memory: 'Fits on 1x H200 (Native MXFP4)',
+          kv: 'GDP Linear State + Sparse MQA',
+          drafter: 'Built-in MTP',
+          quantOpt: 'Native MXFP4 • Muon Optimizer'
+        },
+        tags: ['hybridLinear', 'sparseAttn', 'local'],
+        tech: { hybridLinear: 2, sparseAttn: 2, engram: 0, latentMoe: 0, looped: 0, residual: 0, drafter: 2, muonFp4: 2 },
+        techNotes: { hybridLinear: 'GDP (Gated DeltaProduct)', sparseAttn: 'Sparse MQA', drafter: 'MTP', muonFp4: 'Muon + Native MXFP4' }
+      },
+      {
+        id: 'hy4-flash',
+        name: 'Tencent Hy4 / Hy4.1 Flash',
+        shortName: 'Tencent Hy4 Flash',
+        org: 'Tencent',
+        family: 'tencent',
+        totalB: 220,
+        backboneB: 156.5,
+        activeB: 12,
+        totalDisplay: '220B (156.5B MoE + 63.5B Engram)',
+        activeDisplay: '12B',
+        sparsityPct: 5.5,
+        engramB: 63.5,
+        looped: false,
+        localFit: false,
+        summary: '42-layer architecture pairing 3:1 Sliding Window Attention + Sparse IndexPool with LatentMoE (512E top-16+1), 63.5B Engram memory, and a 5-layer DFly2 drafter.',
+        experts: { total: 512, activeRouted: 16, shared: 1, latent: true },
+        layerPatternTitle: '42L: 3:1 SWA + Sparse IndexPool + LatentMoE',
+        layerBlocks: [
+          { label: 'Sliding Window Attn', color: '#9333ea', count: 3, note: 'Local Window' },
+          { label: 'Sparse IndexPool + LatentMoE', color: '#c084fc', count: 1, note: 'Low-rank MoE' }
+        ],
+        extras: {
+          memory: '63.5B Engram Table (Host Offload)',
+          kv: '3:1 SWA + Sparse IndexPool',
+          drafter: 'DFly2 (5-Layer Speculative Drafter)',
+          quantOpt: 'LatentMoE Low-Rank Routing'
+        },
+        tags: ['sparseAttn', 'engram', 'latentMoe'],
+        tech: { hybridLinear: 0, sparseAttn: 2, engram: 2, latentMoe: 2, looped: 0, residual: 0, drafter: 2, muonFp4: 0 },
+        techNotes: { sparseAttn: '3:1 SWA + IndexPool', engram: '63.5B Engram', latentMoe: 'LatentMoE 512E', drafter: 'DFly2 (5-layer)' }
+      },
+      {
+        id: 'inkling-2-mini',
+        name: 'Inkling 2 Mini',
+        shortName: 'Inkling 2 Mini',
+        org: 'Thinking Machines Lab',
+        family: 'inkling',
+        totalB: 26.4,
+        activeB: 5.4,
+        baseActiveB: 3.4,
+        totalDisplay: '26.4B',
+        activeDisplay: '3.4B base → 5.4B eff.',
+        sparsityPct: 20.5,
+        engramB: 0,
+        looped: true,
+        loopDesc: 'Middle 12L looped 3x (24 physical → 48 eff.)',
+        localFit: true,
+        summary: 'Compact looped-depth MoE designed for 32GB Mac / DGX Spark. Loops its middle 12 physical layers 3x to achieve 48 effective layers of deep reasoning.',
+        experts: { total: 128, activeRouted: 8, shared: 0, latent: false },
+        layerPatternTitle: '6L Entry → [12L Looped ×3] → 6L Exit = 48 Eff. Layers',
+        layerBlocks: [
+          { label: '6L Entry Stack', color: '#db2777', count: 1, note: 'Hybrid Local/Global' },
+          { label: '12L Middle Core (×3 Loop)', color: '#f472b6', count: 3, note: 'Recurrent Depth' },
+          { label: '6L Exit Stack', color: '#db2777', count: 1, note: 'Output Head' }
+        ],
+        extras: {
+          memory: 'Fits 32GB Mac / DGX Spark',
+          kv: 'Hybrid Local / Global Attention',
+          drafter: 'Standard AR (Low-latency local)',
+          quantOpt: 'Native NVFP4 / MXFP8'
+        },
+        tags: ['looped', 'local'],
+        tech: { hybridLinear: 0, sparseAttn: 1, engram: 0, latentMoe: 0, looped: 2, residual: 0, drafter: 0, muonFp4: 2 },
+        techNotes: { sparseAttn: 'Hybrid Local/Global', looped: '12L ×3 (48 eff.)', muonFp4: 'NVFP4 / MXFP8' }
+      },
+      {
+        id: 'kimi-k3',
+        name: 'Kimi K3',
+        shortName: 'Kimi K3',
+        org: 'Moonshot AI',
+        family: 'amber',
+        totalB: 2800,
+        activeB: 52,
+        totalDisplay: '2.8T',
+        activeDisplay: '~52B (1.8% routed)',
+        sparsityPct: 1.9,
+        engramB: 0,
+        looped: false,
+        localFit: false,
+        summary: 'Massive 2.8T frontier model pushing extreme 1.8% routed sparsity via Stable LatentMoE (896E top-16), 3:1 KDA + Gated MLA, and Attention Residuals.',
+        experts: { total: 896, activeRouted: 16, shared: 1, latent: true },
+        layerPatternTitle: '3:1 Kimi Delta Attn (KDA) + Gated MLA',
+        layerBlocks: [
+          { label: 'KDA (Linear)', color: '#d97706', count: 3, note: 'Delta Recurrence' },
+          { label: 'Gated MLA + AttnRes', color: '#fbbf24', count: 1, note: 'LatentMoE 896E' }
+        ],
+        extras: {
+          memory: 'Multi-node HBM (2.8T Total)',
+          kv: '75% KDA Linear + 25% Gated MLA',
+          drafter: 'MTP Support',
+          quantOpt: 'Attention Residuals • Muon'
+        },
+        tags: ['hybridLinear', 'sparseAttn', 'latentMoe'],
+        tech: { hybridLinear: 2, sparseAttn: 2, engram: 0, latentMoe: 2, looped: 0, residual: 2, drafter: 1, muonFp4: 2 },
+        techNotes: { hybridLinear: '3:1 KDA', sparseAttn: 'Gated MLA', latentMoe: 'Stable LatentMoE 896E', residual: 'Attention Residuals', muonFp4: 'Muon' }
+      },
+      {
+        id: 'glm-54',
+        name: 'GLM-5.4 & GLM-5.3-Flash',
+        shortName: 'GLM-5.4 (750B Loop)',
+        org: 'Z.ai (Zhipu)',
+        family: 'amber',
+        totalB: 750,
+        activeB: 42,
+        totalDisplay: '750B (5.3-Flash: 320B)',
+        activeDisplay: '~42B eff. (5.3-Flash: 18B)',
+        sparsityPct: 5.6,
+        engramB: 0,
+        looped: true,
+        loopDesc: 'GLM-5.4 loops 28 layers ×2 w/ Gated Progressive Updates',
+        localFit: false,
+        summary: 'GLM-5.4 is a 750B Loop Transformer looping 28 layers ×2 with Gated Progressive Updates & Hybrid KV; sister model GLM-5.3-Flash (320B-A18B) uses Sparse+Linear hybrid attention.',
+        experts: { total: 256, activeRouted: 8, shared: 1, latent: false },
+        layerPatternTitle: '28L Core Looped ×2 (Gated Progressive Updates)',
+        layerBlocks: [
+          { label: '28L Block (Pass 1)', color: '#d97706', count: 2, note: 'Hybrid KV' },
+          { label: '28L Block (Pass 2)', color: '#fbbf24', count: 2, note: 'Gated Progressive' }
+        ],
+        extras: {
+          memory: 'GLM-5.3-Flash sibling: 320B-A18B',
+          kv: 'Hybrid KV (5.3-Flash: Sparse+Linear)',
+          drafter: 'Built-in MTP',
+          quantOpt: 'Gated Progressive Residual Updates'
+        },
+        tags: ['hybridLinear', 'sparseAttn', 'looped'],
+        tech: { hybridLinear: 1, sparseAttn: 2, engram: 0, latentMoe: 0, looped: 2, residual: 2, drafter: 1, muonFp4: 0 },
+        techNotes: { hybridLinear: '5.3-Flash Linear+Sparse', sparseAttn: 'Hybrid KV / Sparse', looped: '28L ×2 Loop', residual: 'Gated Progressive' }
+      },
+      {
+        id: 'nemotron-3-ultra',
+        name: 'Nemotron 3 Ultra & MiniMax M3/M4',
+        shortName: 'Nemotron 3 Ultra',
+        org: 'NVIDIA / MiniMax',
+        family: 'amber',
+        totalB: 550,
+        activeB: 55,
+        totalDisplay: '550B (M3: 428B, M4: 2.74T)',
+        activeDisplay: '55B (M3: 23B, M4: 66B)',
+        sparsityPct: 10.0,
+        engramB: 0,
+        looped: false,
+        localFit: false,
+        summary: 'Nemotron 3 Ultra: 108L Hybrid Mamba-2 + Attention with LatentMoE (512E top-22) & 2-head shared MTP. MiniMax M3 (428B-A23B) uses MSA Sparse Attn & 7 MTPs; M4 scales to 2.74T-A66B.',
+        experts: { total: 512, activeRouted: 22, shared: 1, latent: true },
+        layerPatternTitle: '108L Hybrid Mamba-2 + Attention + LatentMoE',
+        layerBlocks: [
+          { label: 'Mamba-2 SSM', color: '#b45309', count: 3, note: 'O(N) State Space' },
+          { label: 'Attention + LatentMoE', color: '#fbbf24', count: 1, note: '512E top-22' }
+        ],
+        extras: {
+          memory: 'MiniMax M3: 128E top-4+1, 7 MTPs',
+          kv: 'Mamba-2 SSM (MiniMax: MSA Sparse)',
+          drafter: '2-Head Shared MTP (M3: 7 MTPs)',
+          quantOpt: 'NVFP4 Ready • LatentMoE'
+        },
+        tags: ['hybridLinear', 'sparseAttn', 'latentMoe'],
+        tech: { hybridLinear: 2, sparseAttn: 1, engram: 0, latentMoe: 2, looped: 0, residual: 0, drafter: 2, muonFp4: 1 },
+        techNotes: { hybridLinear: '108L Mamba-2 Hybrid', sparseAttn: 'MiniMax MSA Sparse', latentMoe: 'LatentMoE 512E top-22', drafter: '2-Head MTP / 7 MTPs', muonFp4: 'NVFP4' }
+      }
+    ];
+
+    // Filter Definitions for Tab 1
+    const MAP_FILTERS = [
+      { id: 'all', label: 'All (12)' },
+      { id: 'hybridLinear', label: 'Hybrid Linear/SSM' },
+      { id: 'sparseAttn', label: 'Sparse Attention' },
+      { id: 'engram', label: 'N-gram / Engram' },
+      { id: 'latentMoe', label: 'LatentMoE' },
+      { id: 'looped', label: 'Looped Depth' },
+      { id: 'local', label: 'Single-GPU / Local' }
+    ];
+
+    // State
+    let currentTab = 'map';
+    let currentFilter = 'all';
+    let selectedModelId = 'qwen38-flash-next';
+    let selectedTechCol = null;
+
+    // =========================================================
+    // TAB SWITCHING
+    // =========================================================
+    function switchTab(tabId) {
+      currentTab = tabId;
+      ['map', 'diff', 'matrix', 'qwen'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId);
+        document.getElementById(`tab-btn-${t}`).classList.toggle('active', t === tabId);
+      });
+      if (tabId === 'map') {
+        setTimeout(renderScatterPlot, 20);
+      }
+    }
+
+    // =========================================================
+    // TAB 1: SPARSITY & SCALE MAP (LOG-LOG SVG SCATTER PLOT)
+    // =========================================================
+    function renderMapFilters() {
+      const container = document.getElementById('map-filters');
+      const label = container.querySelector('span');
+      container.innerHTML = '';
+      container.appendChild(label);
+
+      MAP_FILTERS.forEach(f => {
+        const btn = document.createElement('button');
+        const active = currentFilter === f.id;
+        btn.className = `px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
+          active
+            ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50'
+            : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-zinc-200 hover:border-zinc-700'
+        }`;
+        btn.textContent = f.label;
+        btn.onclick = () => {
+          currentFilter = f.id;
+          renderMapFilters();
+          renderScatterPlot();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderScatterPlot() {
+      const svg = document.getElementById('scatter-svg');
+      const container = document.getElementById('scatter-container');
+      const width = container.clientWidth || 720;
+      const height = container.clientHeight || 450;
+
+      const pad = { top: 28, right: 32, bottom: 52, left: 62 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+
+      // Log-log domains
+      const xMin = 18, xMax = 3800; // Total Params (B): 20B to 3T+
+      const yMin = 1.8, yMax = 130; // Active Params (B): 2B to 100B+
+
+      const logX = v => pad.left + ((Math.log10(v) - Math.log10(xMin)) / (Math.log10(xMax) - Math.log10(xMin))) * plotW;
+      const logY = v => pad.top + plotH - ((Math.log10(v) - Math.log10(yMin)) / (Math.log10(yMax) - Math.log10(yMin))) * plotH;
+
+      let html = '';
+
+      // Background clipPath
+      html += `<defs>
+        <clipPath id="plot-clip">
+          <rect x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" />
+        </clipPath>
+      </defs>`;
+
+      // Grid lines X
+      const xTicks = [20, 50, 100, 200, 500, 1000, 2000, 3000];
+      xTicks.forEach(t => {
+        const x = logX(t);
+        html += `<line x1="${x}" y1="${pad.top}" x2="${x}" y2="${pad.top + plotH}" stroke="#27272a" stroke-width="1" stroke-dasharray="2 3" />`;
+        const lbl = t >= 1000 ? `${t / 1000}T` : `${t}B`;
+        html += `<text x="${x}" y="${pad.top + plotH + 20}" fill="#a1a1aa" font-size="11" font-family="JetBrains Mono" text-anchor="middle">${lbl}</text>`;
+      });
+
+      // Grid lines Y
+      const yTicks = [2, 5, 10, 20, 50, 100];
+      yTicks.forEach(t => {
+        const y = logY(t);
+        html += `<line x1="${pad.left}" y1="${y}" x2="${pad.left + plotW}" y2="${y}" stroke="#27272a" stroke-width="1" stroke-dasharray="2 3" />`;
+        html += `<text x="${pad.left - 10}" y="${y + 4}" fill="#a1a1aa" font-size="11" font-family="JetBrains Mono" text-anchor="end">${t}B</text>`;
+      });
+
+      // Iso-Sparsity Diagonal Lines (1%, 2%, 5%, 10%, 20%)
+      const isoRates = [0.01, 0.02, 0.05, 0.10, 0.20];
+      html += `<g clip-path="url(#plot-clip)">`;
+      isoRates.forEach(r => {
+        const x1 = xMin;
+        const y1 = xMin * r;
+        const x2 = xMax;
+        const y2 = xMax * r;
+        html += `<line x1="${logX(x1)}" y1="${logY(y1)}" x2="${logX(x2)}" y2="${logY(y2)}" stroke="rgba(161, 161, 170, 0.22)" stroke-width="1" stroke-dasharray="5 5" />`;
+
+        // Place label cleanly near right or top edge
+        let lx = Math.min(xMax * 0.78, (yMax * 0.85) / r);
+        let ly = lx * r;
+        if (ly >= yMin * 1.15 && lx >= xMin * 1.2) {
+          html += `<text x="${logX(lx)}" y="${logY(ly) - 5}" fill="#71717a" font-size="10" font-family="JetBrains Mono" text-anchor="end">${Math.round(r * 100)}% active</text>`;
+        }
+      });
+      html += `</g>`;
+
+      // Axes Borders & Titles
+      html += `<rect x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="none" stroke="#3f3f46" stroke-width="1" />`;
+      html += `<text x="${pad.left + plotW / 2}" y="${height - 10}" fill="#d4d4d8" font-size="12" font-weight="500" text-anchor="middle">Total Parameters (Log Scale)</text>`;
+      html += `<text x="16" y="${pad.top + plotH / 2}" fill="#d4d4d8" font-size="12" font-weight="500" text-anchor="middle" transform="rotate(-90, 16, ${pad.top + plotH / 2})">Active Parameters / Token (Log Scale)</text>`;
+
+      // Filter models
+      const filtered = MODELS.filter(m => currentFilter === 'all' || m.tags.includes(currentFilter));
+      document.getElementById('visible-count').textContent = `Showing ${filtered.length} / ${MODELS.length} models`;
+
+      // Label placement offsets to prevent any overlapping text
+      const labelOffsets = {
+        'qwen3-235b':        { dx: 0, dy: -16, anchor: 'middle' },
+        'qwen38-max':        { dx: -12, dy: -12, anchor: 'end' },
+        'qwen38-flash-next': { dx: 14, dy: 4, anchor: 'start' },
+        'qwen4-35b':         { dx: 14, dy: 4, anchor: 'start' },
+        'deepseek-v3':       { dx: 12, dy: -10, anchor: 'start' },
+        'deepseek-v41-flash':{ dx: 14, dy: 4, anchor: 'start' },
+        'mistral-5-nano':    { dx: -12, dy: -12, anchor: 'end' },
+        'hy4-flash':         { dx: 14, dy: 14, anchor: 'start' },
+        'inkling-2-mini':    { dx: 14, dy: 4, anchor: 'start' },
+        'kimi-k3':           { dx: -12, dy: 16, anchor: 'end' },
+        'glm-54':            { dx: 14, dy: 12, anchor: 'start' },
+        'nemotron-3-ultra':  { dx: -12, dy: -12, anchor: 'end' }
+      };
+
+      // Plot Data Nodes
+      MODELS.forEach(m => {
+        const isVisible = currentFilter === 'all' || m.tags.includes(currentFilter);
+        const fam = FAMILIES[m.family];
+        const cx = logX(m.totalB);
+        const cy = logY(m.activeB);
+        const isSelected = m.id === selectedModelId;
+        const opacity = isVisible ? 1 : 0.14;
+        const off = labelOffsets[m.id] || { dx: 12, dy: 4, anchor: 'start' };
+
+        html += `<g class="svg-node" opacity="${opacity}" data-id="${m.id}"
+          onmouseenter="showTooltip(event, '${m.id}')"
+          onmousemove="moveTooltip(event)"
+          onmouseleave="hideTooltip()"
+          onclick="selectModel('${m.id}')">`;
+
+        // Selection pulse ring
+        if (isSelected && isVisible) {
+          html += `<circle cx="${cx}" cy="${cy}" r="18" fill="none" stroke="${fam.color}" stroke-width="1.5" opacity="0.45" />`;
+        }
+
+        // Dashed outer halo for Offloaded N-gram / Engram
+        if (m.engramB > 0) {
+          html += `<circle cx="${cx}" cy="${cy}" r="13" fill="none" stroke="${fam.color}" stroke-width="1.75" stroke-dasharray="3 2.5" opacity="0.9" />`;
+        }
+
+        // Double ring for Looped Depth
+        if (m.looped) {
+          html += `<circle cx="${cx}" cy="${cy}" r="12" fill="none" stroke="${fam.color}" stroke-width="1.5" opacity="0.85" />`;
+        }
+
+        // Main Circle
+        html += `<circle cx="${cx}" cy="${cy}" r="${isSelected ? 8 : 6.5}" fill="${fam.color}" stroke="#09090b" stroke-width="2" />`;
+
+        // Text Label
+        if (isVisible) {
+          html += `<text x="${cx + off.dx}" y="${cy + off.dy}" fill="${isSelected ? '#ffffff' : '#e4e4e7'}" font-size="${isSelected ? 11.5 : 10.5}" font-weight="${isSelected ? '700' : '500'}" text-anchor="${off.anchor}" style="text-shadow: 0 1px 4px #09090b, 0 0 8px #09090b;">${m.shortName}</text>`;
+        }
+
+        html += `</g>`;
+      });
+
+      svg.innerHTML = html;
+    }
+
+    function showTooltip(event, modelId) {
+      const m = MODELS.find(x => x.id === modelId);
+      if (!m) return;
+      const fam = FAMILIES[m.family];
+      const tt = document.getElementById('scatter-tooltip');
+      tt.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="font-bold text-sm text-white">${m.name}</span>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded border ${fam.badge}">${m.org}</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs font-mono my-2 bg-zinc-900/90 p-2 rounded-lg border border-zinc-800">
+          <div><span class="text-zinc-500 block text-[10px]">TOTAL</span><span class="text-zinc-200">${m.totalDisplay}</span></div>
+          <div><span class="text-zinc-500 block text-[10px]">ACTIVE</span><span class="${fam.text}">${m.activeDisplay}</span></div>
+        </div>
+        ${m.engramB > 0 ? `<div class="text-[11px] text-cyan-300 mb-1">⬡ Offloaded Memory: ${m.engramB}B N-gram/Engram</div>` : ''}
+        ${m.looped ? `<div class="text-[11px] text-pink-300 mb-1">⟳ ${m.loopDesc}</div>` : ''}
+        <div class="text-[11px] text-zinc-400 leading-snug">${m.layerPatternTitle}</div>
+      `;
+      tt.classList.remove('hidden');
+      moveTooltip(event);
+    }
+
+    function moveTooltip(event) {
+      const container = document.getElementById('scatter-container');
+      const tt = document.getElementById('scatter-tooltip');
+      const rect = container.getBoundingClientRect();
+      let x = event.clientX - rect.left + 16;
+      let y = event.clientY - rect.top + 16;
+      if (x + tt.offsetWidth > rect.width - 12) x = event.clientX - rect.left - tt.offsetWidth - 16;
+      if (y + tt.offsetHeight > rect.height - 12) y = event.clientY - rect.top - tt.offsetHeight - 16;
+      tt.style.left = `${Math.max(8, x)}px`;
+      tt.style.top = `${Math.max(8, y)}px`;
+    }
+
+    function hideTooltip() {
+      document.getElementById('scatter-tooltip').classList.add('hidden');
+    }
+
+    function selectModel(modelId) {
+      selectedModelId = modelId;
+      renderScatterPlot();
+      renderInspectorCard();
+    }
+
+    function renderInspectorCard() {
+      const m = MODELS.find(x => x.id === selectedModelId) || MODELS[0];
+      const fam = FAMILIES[m.family];
+      const card = document.getElementById('inspector-card');
+
+      card.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono border ${fam.badge} mb-1.5">${m.org}</span>
+            <h3 class="text-lg font-bold text-white leading-tight">${m.name}</h3>
+          </div>
+          <div class="text-right font-mono">
+            <div class="text-xs text-zinc-500">SPARSITY</div>
+            <div class="text-sm font-bold ${fam.text}">${m.sparsityPct}% active</div>
+          </div>
+        </div>
+
+        <p class="text-xs text-zinc-400 leading-relaxed">${m.summary}</p>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-2.5">
+            <div class="text-[10px] font-mono text-zinc-500 uppercase">Total Params</div>
+            <div class="text-xs font-mono font-semibold text-zinc-100 mt-0.5">${m.totalDisplay}</div>
+          </div>
+          <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-2.5">
+            <div class="text-[10px] font-mono text-zinc-500 uppercase">Active / Token</div>
+            <div class="text-xs font-mono font-semibold ${fam.text} mt-0.5">${m.activeDisplay}</div>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-1 border-t border-zinc-800/80">
+          <div class="text-[11px] font-mono uppercase tracking-wider text-zinc-500">Architecture Highlights</div>
+          <div class="text-xs space-y-1.5">
+            <div class="flex justify-between gap-2"><span class="text-zinc-500">Pattern:</span><span class="text-zinc-200 text-right font-medium">${m.layerPatternTitle}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-zinc-500">MoE Routing:</span><span class="text-zinc-200 text-right font-mono">${m.experts.total}E (top-${m.experts.activeRouted}${m.experts.shared ? '+' + m.experts.shared + 'S' : ''})${m.experts.latent ? ' • LatentMoE' : ''}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-zinc-500">Memory:</span><span class="text-zinc-200 text-right">${m.extras.memory}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-zinc-500">Drafter:</span><span class="text-zinc-200 text-right">${m.extras.drafter}</span></div>
+            <div class="flex justify-between gap-2"><span class="text-zinc-500">Quant / Opt:</span><span class="text-zinc-200 text-right">${m.extras.quantOpt}</span></div>
+          </div>
+        </div>
+
+        <button onclick="compareFromInspector('${m.id}')" class="w-full py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-100 border border-zinc-700 transition flex items-center justify-center gap-1.5">
+          Compare in Side-by-Side Diff &rarr;
+        </button>
+      `;
+    }
+
+    function compareFromInspector(modelId) {
+      document.getElementById('select-model-a').value = modelId;
+      renderDiff();
+      switchTab('diff');
+    }
+
+    // =========================================================
+    // TAB 2: SIDE-BY-SIDE ARCHITECTURE DIFF
+    // =========================================================
+    function initDiffSelects() {
+      const selA = document.getElementById('select-model-a');
+      const selB = document.getElementById('select-model-b');
+      const opts = MODELS.map(m => `<option value="${m.id}">${m.name} (${m.org})</option>`).join('');
+      selA.innerHTML = opts;
+      selB.innerHTML = opts;
+      selA.value = 'qwen38-flash-next';
+      selB.value = 'deepseek-v41-flash';
+      renderDiff();
+    }
+
+    function setDiffPreset(idA, idB) {
+      document.getElementById('select-model-a').value = idA;
+      document.getElementById('select-model-b').value = idB;
+      renderDiff();
+    }
+
+    function buildModelDiffCard(m) {
+      const fam = FAMILIES[m.family];
+      const activePct = Math.min(100, Math.max(4, (m.experts.activeRouted / m.experts.total) * 100));
+
+      // Visual Layer Blocks
+      let blocksHtml = '';
+      m.layerBlocks.forEach(b => {
+        for (let i = 0; i < b.count; i++) {
+          blocksHtml += `
+            <div class="flex items-center justify-between px-3 py-2 rounded-lg border text-xs font-mono" style="background: ${b.color}1a; border-color: ${b.color}66;">
+              <span class="font-semibold text-zinc-100">${b.label}</span>
+              <span class="text-[10px] text-zinc-300 opacity-85">${b.note}</span>
+            </div>
+          `;
+        }
+      });
+
+      return `
+        <div class="bg-panel border border-zinc-800 rounded-2xl p-5 space-y-5 flex flex-col">
+          <!-- Header -->
+          <div class="flex items-start justify-between gap-3 pb-3 border-b border-zinc-800">
+            <div>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono border ${fam.badge} mb-1.5">${m.org}</span>
+              <h3 class="text-lg font-bold text-white">${m.name}</h3>
+              <p class="text-xs text-zinc-400 mt-1">${m.summary}</p>
+            </div>
+            <div class="text-right shrink-0 font-mono">
+              <div class="text-sm font-bold ${fam.text}">${m.activeDisplay}</div>
+              <div class="text-[11px] text-zinc-500">of ${m.totalDisplay}</div>
+            </div>
+          </div>
+
+          <!-- Repeating Layer Pattern Stack -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-mono uppercase tracking-wider text-zinc-400">Layer Block Pattern</span>
+              <span class="text-[11px] text-zinc-500">${m.layerPatternTitle}</span>
+            </div>
+            <div class="space-y-1.5 bg-zinc-950/70 p-3 rounded-xl border border-zinc-800/80">
+              ${blocksHtml}
+            </div>
+          </div>
+
+          <!-- MoE Routing Visual -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-mono uppercase tracking-wider text-zinc-400">MoE Expert Routing</span>
+              <div class="flex items-center gap-1.5">
+                ${m.experts.latent ? `<span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/40">LatentMoE</span>` : ''}
+                ${m.looped ? `<span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-pink-500/20 text-pink-300 border border-pink-500/40">Looped Depth</span>` : ''}
+              </div>
+            </div>
+            <div class="bg-zinc-950/70 p-3 rounded-xl border border-zinc-800/80 space-y-2.5">
+              <div class="flex items-center justify-between text-xs font-mono">
+                <span class="text-zinc-300">Active Routed: <strong class="${fam.text}">${m.experts.activeRouted}</strong> / ${m.experts.total} Experts</span>
+                <span class="text-zinc-400">${m.experts.shared ? `+ ${m.experts.shared} Shared` : 'No Shared Expert'}</span>
+              </div>
+              <div class="w-full h-3 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800 flex">
+                <div style="width: ${activePct}%; background: ${fam.color};" class="h-full rounded-l-full"></div>
+                ${m.experts.shared ? `<div style="width: 4%; background: #ffffff;" class="h-full opacity-80" title="Shared Expert"></div>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <!-- Memory & Decoding Extras -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <div class="bg-zinc-900/70 border border-zinc-800 rounded-xl p-3">
+              <div class="text-[10px] font-mono text-zinc-500 uppercase">Offload / Memory</div>
+              <div class="text-xs text-zinc-200 mt-1 font-medium">${m.extras.memory}</div>
+            </div>
+            <div class="bg-zinc-900/70 border border-zinc-800 rounded-xl p-3">
+              <div class="text-[10px] font-mono text-zinc-500 uppercase">KV Compression</div>
+              <div class="text-xs text-zinc-200 mt-1 font-medium">${m.extras.kv}</div>
+            </div>
+            <div class="bg-zinc-900/70 border border-zinc-800 rounded-xl p-3">
+              <div class="text-[10px] font-mono text-zinc-500 uppercase">Speculative Drafter</div>
+              <div class="text-xs text-zinc-200 mt-1 font-medium">${m.extras.drafter}</div>
+            </div>
+            <div class="bg-zinc-900/70 border border-zinc-800 rounded-xl p-3">
+              <div class="text-[10px] font-mono text-zinc-500 uppercase">Quant &amp; Optimizer</div>
+              <div class="text-xs text-zinc-200 mt-1 font-medium">${m.extras.quantOpt}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDiff() {
+      const idA = document.getElementById('select-model-a').value;
+      const idB = document.getElementById('select-model-b').value;
+      const mA = MODELS.find(x => x.id === idA) || MODELS[0];
+      const mB = MODELS.find(x => x.id === idB) || MODELS[1];
+      document.getElementById('diff-container').innerHTML = buildModelDiffCard(mA) + buildModelDiffCard(mB);
+    }
+
+    // =========================================================
+    // TAB 3: TECHNIQUE SIMILARITY MATRIX
+    // =========================================================
+    function selectTechColumn(techId) {
+      selectedTechCol = selectedTechCol === techId ? null : techId;
+      const bannerTitle = document.getElementById('tech-banner-title');
+      const bannerDesc = document.getElementById('tech-banner-desc');
+      const bannerCount = document.getElementById('tech-banner-count');
+
+      if (selectedTechCol) {
+        const t = TECHNIQUES.find(x => x.id === selectedTechCol);
+        const adopting = MODELS.filter(m => m.tech[selectedTechCol] > 0);
+        bannerTitle.textContent = t.full;
+        bannerDesc.textContent = t.desc;
+        bannerCount.textContent = `Adopted by ${adopting.length} / ${MODELS.length} models`;
+      } else {
+        bannerTitle.textContent = 'Click any column header below to highlight shared innovations';
+        bannerDesc.textContent = 'The 2026 MoE landscape converges around extreme sparsity, hybrid linear/sparse attention, host-RAM offloaded N-gram/Engram tables, low-rank LatentMoE projections, looped depth, upgraded residual streams, built-in speculative drafters, and native FP4/Muon training.';
+        bannerCount.textContent = '8 Core 2026 Techniques';
+      }
+      renderMatrix();
+    }
+
+    function renderMatrix() {
+      const table = document.getElementById('similarity-matrix-table');
+      let html = '<thead><tr class="border-b border-zinc-800 bg-zinc-900/80">';
+      html += '<th class="py-3.5 px-4 text-xs font-mono uppercase tracking-wider text-zinc-400 sticky left-0 bg-zinc-900 z-10">Model</th>';
+
+      TECHNIQUES.forEach(t => {
+        const isSel = selectedTechCol === t.id;
+        html += `
+          <th onclick="selectTechColumn('${t.id}')" class="py-3 px-2.5 text-center cursor-pointer transition select-none border-l border-zinc-800/60 ${isSel ? 'bg-cyan-500/20 text-cyan-200' : 'text-zinc-300 hover:bg-zinc-800/80'}">
+            <div class="text-[11px] font-semibold leading-tight">${t.short}</div>
+            <div class="text-[9px] font-mono text-zinc-500 mt-0.5">${isSel ? 'ACTIVE' : 'CLICK'}</div>
+          </th>
+        `;
+      });
+      html += '</tr></thead><tbody class="divide-y divide-zinc-800/70">';
+
+      MODELS.forEach(m => {
+        const fam = FAMILIES[m.family];
+        const rowDimmed = selectedTechCol && m.tech[selectedTechCol] === 0;
+        html += `<tr class="transition ${rowDimmed ? 'opacity-35' : 'hover:bg-zinc-900/50'}">`;
+        html += `
+          <td class="py-3 px-4 sticky left-0 bg-panel z-10 border-r border-zinc-800/60">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background: ${fam.color};"></span>
+              <div>
+                <div class="text-xs font-semibold text-zinc-100">${m.shortName}</div>
+                <div class="text-[10px] font-mono text-zinc-500">${m.totalB >= 1000 ? (m.totalB/1000).toFixed(1)+'T' : m.totalB+'B'} • A${m.activeB}B</div>
+              </div>
+            </div>
+          </td>
+        `;
+
+        TECHNIQUES.forEach(t => {
+          const val = m.tech[t.id] || 0;
+          const note = m.techNotes[t.id] || '';
+          const isSel = selectedTechCol === t.id;
+          let cellContent = '<span class="text-zinc-700 font-mono text-xs">—</span>';
+
+          if (val === 2) {
+            cellContent = `
+              <div class="inline-flex flex-col items-center">
+                <span class="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold" style="background: ${fam.bg}; color: ${fam.color}; border: 1px solid ${fam.border};">✓</span>
+                ${note ? `<span class="text-[9px] font-mono text-zinc-400 mt-1 max-w-[90px] truncate" title="${note}">${note}</span>` : ''}
+              </div>
+            `;
+          } else if (val === 1) {
+            cellContent = `
+              <div class="inline-flex flex-col items-center">
+                <span class="w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold bg-zinc-800 text-zinc-300 border border-zinc-700">◐</span>
+                ${note ? `<span class="text-[9px] font-mono text-zinc-500 mt-1 max-w-[90px] truncate" title="${note}">${note}</span>` : ''}
+              </div>
+            `;
+          }
+
+          html += `<td class="matrix-cell py-2.5 px-2 text-center border-l border-zinc-800/40 ${isSel ? 'matrix-col-highlight' : ''}">${cellContent}</td>`;
+        });
+
+        html += '</tr>';
+      });
+
+      html += '</tbody>';
+      table.innerHTML = html;
+    }
+
+    // =========================================================
+    // TAB 4: QWEN3 -> QWEN4 EVOLUTION
+    // =========================================================
+    const QWEN_STAGES = [
+      {
+        stage: 'STAGE 1',
+        title: 'Qwen3',
+        models: '30B-A3B • 235B-A22B',
+        badge: 'Baseline Softmax MoE',
+        delta: 'Foundation',
+        bullets: [
+          '100% Pure Softmax GQA Attention',
+          '128 Experts (top-8 active, no shared expert)',
+          'Full RoPE positional embeddings',
+          'Standard residual connections & AdamW'
+        ],
+        accent: '#64748b'
+      },
+      {
+        stage: 'STAGE 2',
+        title: 'Qwen3-Next / 3.5 / 3.6 / 3.8-Max',
+        models: '35B-A3B to 2.4T-A95B',
+        badge: 'Hybrid Linear Era',
+        delta: '+ 3:1 Gated DeltaNet & MTP',
+        bullets: [
+          '3:1 Gated DeltaNet (linear) + Gated Attention',
+          '256–512 Experts (top-8/10 + 1 shared expert)',
+          '25% Partial RoPE for long-context scaling',
+          'Adds Multi-Token Prediction (MTP) heads'
+        ],
+        accent: '#0891b2'
+      },
+      {
+        stage: 'STAGE 3',
+        title: 'Qwen3.8-Flash-Next',
+        models: '125B-A6B + 51B N-gram + 4B MTP',
+        badge: 'Qwen4 Experimental Blueprint',
+        delta: '+ QSA, Gated Residual, 51B N-gram, Muon',
+        bullets: [
+          'Replaces Gated Attn with Qwen Sparse Attention (QSA, micro-block MQA indexer)',
+          'Adds Gated Residual stream upgrades',
+          'Adds 51B N-gram Embedding (DDR offloadable)',
+          'Trained with Muon + AdamW hybrid optimizer'
+        ],
+        accent: '#06b6d4'
+      },
+      {
+        stage: 'STAGE 4',
+        title: 'Qwen4',
+        models: 'Qwen4-35B-A3B + 20B N-gram',
+        badge: 'Production Rollout',
+        delta: 'Ultra-Sparse Production Efficiency',
+        bullets: [
+          'Production rollout of 3:1 GDN + QSA Sparse Attn',
+          'Gated Residual + Partial RoPE across all sizes',
+          '20B N-gram PLE offloaded to host RAM',
+          'Ultra-sparse 3B active MoE + built-in MTP'
+        ],
+        accent: '#22d3ee'
+      }
+    ];
+
+    function renderQwenEvolution() {
+      const grid = document.getElementById('qwen-evolution-grid');
+      grid.innerHTML = QWEN_STAGES.map((s, idx) => `
+        <div class="bg-panel border border-zinc-800 rounded-2xl p-5 flex flex-col justify-between relative overflow-hidden" style="border-top: 3px solid ${s.accent};">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-mono font-bold tracking-wider" style="color: ${s.accent};">${s.stage}</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700 text-zinc-300">${s.badge}</span>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-white">${s.title}</h3>
+              <div class="text-xs font-mono text-zinc-400 mt-0.5">${s.models}</div>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-medium" style="background: ${s.accent}18; color: ${s.accent}; border: 1px solid ${s.accent}44;">
+              ${idx > 0 ? 'Δ ' : ''}${s.delta}
+            </div>
+            <ul class="space-y-2 pt-1">
+              ${s.bullets.map(b => `
+                <li class="text-xs text-zinc-300 flex items-start gap-2 leading-relaxed">
+                  <span class="mt-1 w-1.5 h-1.5 rounded-full shrink-0" style="background: ${s.accent};"></span>
+                  <span>${b}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================
+    // INITIALIZATION & RESIZE HANDLING
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderMapFilters();
+      renderScatterPlot();
+      renderInspectorCard();
+      initDiffSelects();
+      renderMatrix();
+      renderQwenEvolution();
+    });
+
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (currentTab === 'map') renderScatterPlot();
+      }, 100);
+    });
+  </script>
+</body>
+</html>

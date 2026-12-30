@@ -1,0 +1,6 @@
+{
+  "name": "2026 MoE Architecture Atlas",
+  "description": "Crisp editorial research atlas comparing frontier Mixture-of-Experts architectures by true weight class, paired with live OpenRouter and Hugging Face Top Lists and quantization VRAM/RAM analysis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

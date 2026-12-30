@@ -1,0 +1,1441 @@
+{
+  "schemaVersion": 1,
+  "name": "Inference and Model Atlas — Engine Registry",
+  "license": "MIT",
+  "lastAudited": "2026-12-20",
+  "engines": [
+    {
+      "id": "llama-cpp",
+      "name": "llama.cpp",
+      "repo": "ggml-org/llama.cpp",
+      "repoUrl": "https://github.com/ggml-org/llama.cpp",
+      "category": "universal",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "C/C++ runtime defining the GGUF format across CPU, CUDA, ROCm, Vulkan, Metal, and SYCL, with --moe-cache-fit and shared-prefix slots.",
+      "backends": [
+        "cuda",
+        "rocm",
+        "strix-halo",
+        "metal",
+        "vulkan",
+        "sycl",
+        "cpu"
+      ],
+      "formats": [
+        "GGUF"
+      ],
+      "defaultMultiplier": 1,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Universal",
+        "Qwen",
+        "DeepSeek",
+        "Mistral",
+        "GLM"
+      ]
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "repo": "ollama/ollama",
+      "repoUrl": "https://github.com/ollama/ollama",
+      "category": "universal",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Local model manager and daemon wrapping llama.cpp / GGML runners with a model registry and REST API.",
+      "backends": [
+        "cuda",
+        "rocm",
+        "metal",
+        "vulkan",
+        "cpu"
+      ],
+      "formats": [
+        "GGUF"
+      ],
+      "defaultMultiplier": 0.92,
+      "supportsSpeculative": false,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Universal",
+        "Qwen",
+        "DeepSeek",
+        "Mistral"
+      ],
+      "note": "Ships a turnkey installer/daemon; audit before unattended use."
+    },
+    {
+      "id": "llamafile",
+      "name": "llamafile",
+      "repo": "mozilla-ai/llamafile",
+      "repoUrl": "https://github.com/mozilla-ai/llamafile",
+      "category": "universal",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "Apache-2.0 / MIT",
+      "summary": "Cosmopolitan Libc single-executable packaging of llama.cpp across CPU and GPU backends.",
+      "backends": [
+        "cuda",
+        "rocm",
+        "metal",
+        "vulkan",
+        "cpu"
+      ],
+      "formats": [
+        "GGUF"
+      ],
+      "defaultMultiplier": 0.94,
+      "supportsSpeculative": false,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Universal"
+      ]
+    },
+    {
+      "id": "koboldcpp",
+      "name": "KoboldCpp",
+      "repo": "LostRuins/koboldcpp",
+      "repoUrl": "https://github.com/LostRuins/koboldcpp",
+      "category": "universal",
+      "status": [
+        "UNVERIFIED"
+      ],
+      "license": "AGPL-3.0",
+      "summary": "Self-contained llama.cpp distribution with context-shifting memory management and bundled UI.",
+      "backends": [
+        "cuda",
+        "rocm",
+        "vulkan",
+        "cpu"
+      ],
+      "formats": [
+        "GGUF"
+      ],
+      "defaultMultiplier": 0.95,
+      "supportsSpeculative": false,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Universal"
+      ]
+    },
+    {
+      "id": "jan",
+      "name": "Jan",
+      "repo": "janhq/jan",
+      "repoUrl": "https://github.com/janhq/jan",
+      "category": "universal",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "AGPL-3.0",
+      "summary": "Local-first desktop runtime integrating llama.cpp and MLX directly behind an OpenAI-compatible API.",
+      "backends": [
+        "cuda",
+        "metal",
+        "vulkan",
+        "cpu"
+      ],
+      "formats": [
+        "GGUF",
+        "MLX"
+      ],
+      "defaultMultiplier": 0.92,
+      "supportsSpeculative": false,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Universal"
+      ]
+    },
+    {
+      "id": "lm-studio",
+      "name": "LM Studio",
+      "repo": "lms / llmster",
+      "category": "universal",
+      "status": [
+        "VERIFIED",
+        "CLEAN-ROOM ONLY"
+      ],
+      "license": "Proprietary",
+      "summary": "Closed-source desktop and headless CLI runtime orchestrating llama.cpp and MLX backends.",
+      "backends": [
+        "cuda",
+        "rocm",
+        "metal",
+        "vulkan",
+        "cpu"
+      ],
+      "formats": [
+        "GGUF",
+        "MLX"
+      ],
+      "defaultMultiplier": 0.96,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Universal"
+      ],
+      "note": "Proprietary runtime; reference only."
+    },
+    {
+      "id": "ik-llama-cpp",
+      "name": "ik_llama.cpp",
+      "repo": "ikawrakow/ik_llama.cpp",
+      "repoUrl": "https://github.com/ikawrakow/ik_llama.cpp",
+      "category": "llama-fork",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Hybrid CPU+GPU MoE paths, IQ1_KT–IQ4_KT / Gyro Trellis quants, NVFP4_KS, and --moe-cache-cpu-share.",
+      "backends": [
+        "cuda",
+        "cpu",
+        "metal",
+        "vulkan"
+      ],
+      "formats": [
+        "GGUF"
+      ],
+      "defaultMultiplier": 1.14,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "DeepSeek",
+        "Qwen",
+        "GLM",
+        "Kimi"
+      ]
+    },
+    {
+      "id": "llamampere",
+      "name": "llamAmpere",
+      "repo": "JakeATX/llamAmpere",
+      "repoUrl": "https://github.com/JakeATX/llamAmpere",
+      "category": "llama-fork",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Tuned for Ampere (sm_86) 8–24 GB GPUs with --moe-cache, direct SSD streaming, 4-bit SJ-KVaRN KV, and tiered KV.",
+      "backends": [
+        "cuda",
+        "cpu",
+        "nvme"
+      ],
+      "formats": [
+        "GGUF"
+      ],
+      "defaultMultiplier": 1.1,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Qwen",
+        "DeepSeek",
+        "MoE"
+      ]
+    },
+    {
+      "id": "buun-llama-cpp",
+      "name": "buun-llama-cpp",
+      "repo": "spiritbuun/buun-llama-cpp",
+      "repoUrl": "https://github.com/spiritbuun/buun-llama-cpp",
+      "category": "llama-fork",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Default-on VBR KV compression, auto CUDA MoE VRAM reserves, and low-RAM mmap prefetch suppression.",
+      "backends": [
+        "cuda",
+        "cpu"
+      ],
+      "formats": [
+        "GGUF"
+      ],
+      "defaultMultiplier": 1.06,
+      "supportsSpeculative": false,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "MoE",
+        "Qwen",
+        "DeepSeek"
+      ]
+    },
+    {
+      "id": "strix-llama-cpp",
+      "name": "strix-llama.cpp",
+      "repo": "halo-box/strix-llama.cpp",
+      "repoUrl": "https://github.com/halo-box/strix-llama.cpp",
+      "category": "llama-fork",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "AMD Strix Halo (gfx1151) fork with Vulkan RADV mat-vec batch chunking, ROCm/HIP path, MTP, and Loom HRX.",
+      "backends": [
+        "strix-halo",
+        "rocm",
+        "vulkan"
+      ],
+      "formats": [
+        "GGUF"
+      ],
+      "defaultMultiplier": 1.15,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Qwen4",
+        "Qwen3.8",
+        "MoE"
+      ]
+    },
+    {
+      "id": "turboquant-llama",
+      "name": "llama-cpp-turboquant",
+      "repo": "TheTom/llama-cpp-turboquant",
+      "repoUrl": "https://github.com/TheTom/llama-cpp-turboquant",
+      "category": "llama-fork",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "TurboQuant KV cache (turbo2–turbo6) and TQ3_4S/TQ4_1S weight quant fork.",
+      "backends": [
+        "cuda",
+        "metal",
+        "vulkan",
+        "cpu"
+      ],
+      "formats": [
+        "GGUF"
+      ],
+      "defaultMultiplier": 1.04,
+      "supportsSpeculative": false,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Long Context"
+      ],
+      "note": "Lags mainline Qwen4 support."
+    },
+    {
+      "id": "prism-llama",
+      "name": "PrismML llama.cpp",
+      "repo": "PrismML-Eng/llama.cpp",
+      "repoUrl": "https://github.com/PrismML-Eng/llama.cpp",
+      "category": "llama-fork",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Specialized 1-bit / ternary Bonsai fork (PQ2_0, PTQ1_0, dspark).",
+      "backends": [
+        "cuda",
+        "cpu",
+        "metal"
+      ],
+      "formats": [
+        "GGUF"
+      ],
+      "defaultMultiplier": 1.08,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Bonsai",
+        "1-bit"
+      ]
+    },
+    {
+      "id": "exllamav3",
+      "name": "ExLlamaV3 / TabbyAPI",
+      "repo": "turboderp-org/exllamav3",
+      "repoUrl": "https://github.com/turboderp-org/exllamav3",
+      "category": "consumer-quant",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Consumer GPU library supporting CUDA (sm_75+) and ROCm 10 RDNA with EXL3 trellis quantization and 2–8 bit KV caches.",
+      "backends": [
+        "cuda",
+        "ada",
+        "blackwell",
+        "rocm"
+      ],
+      "formats": [
+        "EXL2/3",
+        "safetensors"
+      ],
+      "defaultMultiplier": 1.24,
+      "supportsSpeculative": true,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "Qwen",
+        "Mistral",
+        "DeepSeek",
+        "Llama"
+      ]
+    },
+    {
+      "id": "gptqmodel",
+      "name": "GPTQModel",
+      "repo": "ModelCloud/GPTQModel",
+      "repoUrl": "https://github.com/ModelCloud/GPTQModel",
+      "category": "consumer-quant",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "Apache-2.0",
+      "summary": "Post-training quantization and inference toolkit superseding AutoGPTQ with Marlin, ExLlama, and Triton kernels.",
+      "backends": [
+        "cuda",
+        "rocm"
+      ],
+      "formats": [
+        "GPTQ",
+        "safetensors"
+      ],
+      "defaultMultiplier": 1.12,
+      "supportsSpeculative": false,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "Universal"
+      ]
+    },
+    {
+      "id": "ktransformers",
+      "name": "KTransformers",
+      "repo": "kvcache-ai/ktransformers",
+      "repoUrl": "https://github.com/kvcache-ai/ktransformers",
+      "category": "tiered-moe",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "Apache-2.0",
+      "summary": "Hybrid CPU+GPU MoE framework supporting AVX2/AVX-512 CPUs, CUDA, ROCm, Intel Arc, and Ascend NPUs.",
+      "backends": [
+        "cuda",
+        "rocm",
+        "cpu"
+      ],
+      "formats": [
+        "GGUF",
+        "FP8",
+        "safetensors"
+      ],
+      "defaultMultiplier": 1.18,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "DeepSeek-V3",
+        "DeepSeek-V4.1",
+        "Qwen",
+        "Kimi"
+      ]
+    },
+    {
+      "id": "basalt",
+      "name": "Basalt",
+      "repo": "jesdga95/basalt",
+      "repoUrl": "https://github.com/jesdga95/basalt",
+      "category": "tiered-moe",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "C++/CUDA tiered MoE engine (Strata lineage) for Blackwell (sm_120) with VRAM+RAM expert overflow and .basalt packs.",
+      "backends": [
+        "cuda",
+        "blackwell",
+        "cpu"
+      ],
+      "formats": [
+        "FP4",
+        "FP8",
+        "basalt"
+      ],
+      "defaultMultiplier": 1.32,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Qwen4",
+        "Qwen3.8",
+        "Mistral 5",
+        "MoE"
+      ]
+    },
+    {
+      "id": "basalt-ada",
+      "name": "Basalt-Ada (sm_89)",
+      "repo": "KurrynDev13/Basalt-Ada",
+      "repoUrl": "https://github.com/KurrynDev13/Basalt-Ada",
+      "category": "tiered-moe",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Ada Lovelace (RTX 4090 / sm_89) fork of Basalt with native FP4/INT8/W4A16 kernels, --ple-io direct, and k8v4 paged KV.",
+      "backends": [
+        "cuda",
+        "ada",
+        "cpu",
+        "nvme"
+      ],
+      "formats": [
+        "FP4",
+        "INT8",
+        "basalt"
+      ],
+      "defaultMultiplier": 1.28,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Qwen4",
+        "Qwen3.8",
+        "MoE"
+      ]
+    },
+    {
+      "id": "brackwhale",
+      "name": "BrackWhale",
+      "repo": "tyoung515-svg/BrackWhale",
+      "repoUrl": "https://github.com/tyoung515-svg/BrackWhale",
+      "category": "tiered-moe",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Blackwell (sm_120) NVFP4/FP8 + Lite DFlash 2 speculative decoding fork of Basalt.",
+      "backends": [
+        "cuda",
+        "blackwell",
+        "cpu"
+      ],
+      "formats": [
+        "FP4",
+        "FP8",
+        "basalt"
+      ],
+      "defaultMultiplier": 1.36,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Qwen4",
+        "Ling-3.0"
+      ]
+    },
+    {
+      "id": "polystrata",
+      "name": "PolyStrata / UnbiasedStrata",
+      "repo": "simplexai-labs/PolyStrata",
+      "repoUrl": "https://github.com/simplexai-labs/PolyStrata",
+      "category": "tiered-moe",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Multi-backend Strata fork (CUDA/HIP/Metal/SYCL) with BasinKV, Looped Qwen4, and QSA prefill optimizations.",
+      "backends": [
+        "cuda",
+        "rocm",
+        "metal",
+        "sycl",
+        "cpu",
+        "nvme"
+      ],
+      "formats": [
+        "GGUF",
+        "FP4",
+        "strata"
+      ],
+      "defaultMultiplier": 1.22,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Qwen4",
+        "Qwen3.8",
+        "Looped"
+      ]
+    },
+    {
+      "id": "atomic-engine",
+      "name": "atomic-engine",
+      "repo": "AtomicBot-ai/atomic-engine",
+      "repoUrl": "https://github.com/AtomicBot-ai/atomic-engine",
+      "category": "tiered-moe",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "strata-poly local MoE engine targeting 8–12 GB GPUs + 16 GB RAM with BasinKV, CUDA VMM borrowing, and --spec-auto.",
+      "backends": [
+        "cuda",
+        "cpu",
+        "nvme"
+      ],
+      "formats": [
+        "GGUF",
+        "strata"
+      ],
+      "defaultMultiplier": 1.15,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Qwen4",
+        "Compact MoE"
+      ]
+    },
+    {
+      "id": "colibri",
+      "name": "colibri",
+      "repo": "JustVugg/colibri",
+      "repoUrl": "https://github.com/JustVugg/colibri",
+      "category": "tiered-moe",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "Apache-2.0",
+      "summary": "Pure-C 3-tier MoE engine (GPU -> RAM -> NVMe) with zero-approximation parity and built-in MCP tooling.",
+      "backends": [
+        "cuda",
+        "cpu",
+        "nvme"
+      ],
+      "formats": [
+        "safetensors",
+        "GGUF"
+      ],
+      "defaultMultiplier": 1.02,
+      "supportsSpeculative": false,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "DeepSeek",
+        "Qwen",
+        "Tiered MoE"
+      ]
+    },
+    {
+      "id": "edge0",
+      "name": "Edge0",
+      "repo": "Edge0-AI/Edge0",
+      "repoUrl": "https://github.com/Edge0-AI/Edge0",
+      "category": "tiered-moe",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "Apache-2.0",
+      "summary": "Co-designed latent-MoE runtime using predictive prerouters for SSD streaming (custom Edge0 packs).",
+      "backends": [
+        "cuda",
+        "cpu",
+        "nvme"
+      ],
+      "formats": [
+        "Edge0"
+      ],
+      "defaultMultiplier": 1.1,
+      "supportsSpeculative": false,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Edge0"
+      ],
+      "note": "Locked to custom Edge0 model packs."
+    },
+    {
+      "id": "powerinfer",
+      "name": "PowerInfer",
+      "repo": "Tiiny-AI/PowerInfer",
+      "repoUrl": "https://github.com/Tiiny-AI/PowerInfer",
+      "category": "tiered-moe",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "Apache-2.0",
+      "summary": "Locality-aware hybrid CPU+GPU runtime splitting hot neurons on GPU and cold neurons on CPU.",
+      "backends": [
+        "cuda",
+        "cpu"
+      ],
+      "formats": [
+        "GGUF"
+      ],
+      "defaultMultiplier": 1.08,
+      "supportsSpeculative": false,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Sparse"
+      ]
+    },
+    {
+      "id": "mistral-rs",
+      "name": "mistral.rs",
+      "repo": "EricLBuehler/mistral.rs",
+      "repoUrl": "https://github.com/EricLBuehler/mistral.rs",
+      "category": "rust-native",
+      "status": [
+        "UNVERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Rust inference platform with GGUF, ISQ in-situ quantization, PagedAttention, and multimodal support.",
+      "backends": [
+        "cuda",
+        "metal",
+        "cpu"
+      ],
+      "formats": [
+        "GGUF",
+        "safetensors",
+        "FP8"
+      ],
+      "defaultMultiplier": 1.05,
+      "supportsSpeculative": false,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Mistral",
+        "Qwen",
+        "Universal"
+      ]
+    },
+    {
+      "id": "kinetic",
+      "name": "Kinetic",
+      "repo": "Veloresearch/kinetic",
+      "repoUrl": "https://github.com/Veloresearch/kinetic",
+      "category": "rust-native",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "Apache-2.0",
+      "summary": "Rust-native GGUF and .ktc drop-in llama-server targeting CPU, CUDA, Vulkan, and Apple GPU.",
+      "backends": [
+        "cuda",
+        "vulkan",
+        "metal",
+        "cpu"
+      ],
+      "formats": [
+        "GGUF",
+        "ktc"
+      ],
+      "defaultMultiplier": 1.06,
+      "supportsSpeculative": false,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Universal"
+      ],
+      "note": "Verify exactness per backend (reports note Vulkan/sm_89 parity edge cases)."
+    },
+    {
+      "id": "candle",
+      "name": "Candle",
+      "repo": "huggingface/candle",
+      "repoUrl": "https://github.com/huggingface/candle",
+      "category": "rust-native",
+      "status": [
+        "UNVERIFIED"
+      ],
+      "license": "Apache-2.0 / MIT",
+      "summary": "Minimalist Rust ML framework supporting static-binary inference on CPU, CUDA, Metal, and WASM.",
+      "backends": [
+        "cuda",
+        "metal",
+        "cpu"
+      ],
+      "formats": [
+        "safetensors",
+        "GGUF"
+      ],
+      "defaultMultiplier": 0.96,
+      "supportsSpeculative": false,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "Universal"
+      ]
+    },
+    {
+      "id": "unbiased-halo",
+      "name": "UnbiasedHalo",
+      "repo": "chrismarentette/UnbiasedHalo",
+      "repoUrl": "https://github.com/chrismarentette/UnbiasedHalo",
+      "category": "bespoke-hw",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Pure-source Linux AMD ROCm/HIP engine for Strix Halo (gfx1151) & RDNA 3/4 pairing strata + q4 + ik2 + poly with /slots and /metrics.",
+      "backends": [
+        "strix-halo",
+        "rocm"
+      ],
+      "formats": [
+        "GGUF",
+        "FP4",
+        "strata"
+      ],
+      "defaultMultiplier": 1.28,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Qwen4",
+        "Qwen3.8",
+        "DeepSeek",
+        "Inkling"
+      ]
+    },
+    {
+      "id": "radiance",
+      "name": "Radiance",
+      "repo": "StillDeadcode/radiance",
+      "repoUrl": "https://codeberg.org/StillDeadcode/radiance",
+      "category": "bespoke-hw",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "Apache-2.0",
+      "summary": "C++20/HIP AMD server with libhalo WMMA kernels, .rad containers, and QSA/GDN/DFlash2 support for Strix Halo.",
+      "backends": [
+        "strix-halo",
+        "rocm"
+      ],
+      "formats": [
+        "rad",
+        "safetensors"
+      ],
+      "defaultMultiplier": 1.3,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Qwen4",
+        "Qwen3.8"
+      ]
+    },
+    {
+      "id": "strix-lab",
+      "name": "Strix Engine Lab",
+      "repo": "hyukudan/strix-halo-engine-lab",
+      "repoUrl": "https://github.com/hyukudan/strix-halo-engine-lab",
+      "category": "bespoke-hw",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "Apache-2.0",
+      "summary": "C++ HIP/CUDA engine targeting Strix Halo (single + USB4 pair) and RTX PRO 6000 with Wave32 DPP zero-spill prefill & RotLUT/EXL3.",
+      "backends": [
+        "strix-halo",
+        "rocm",
+        "cuda"
+      ],
+      "formats": [
+        "EXL2/3",
+        "safetensors"
+      ],
+      "defaultMultiplier": 1.29,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Qwen4",
+        "Qwen3.8"
+      ]
+    },
+    {
+      "id": "libosmos",
+      "name": "Libosmos",
+      "repo": "mrsirg97-rgb/libosmos",
+      "repoUrl": "https://github.com/mrsirg97-rgb/libosmos",
+      "category": "bespoke-hw",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Deterministic C/HIP unified-memory engine for Strix Halo 128 GB (1.7B–768B, 256K–1M ctx, 0-spill DeltaNet).",
+      "backends": [
+        "strix-halo",
+        "rocm"
+      ],
+      "formats": [
+        "GGUF",
+        "safetensors"
+      ],
+      "defaultMultiplier": 1.24,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Qwen4",
+        "Long Context",
+        "MoE"
+      ]
+    },
+    {
+      "id": "gufo",
+      "name": "Gufo",
+      "repo": "gufo-org/gufo",
+      "repoUrl": "https://github.com/gufo-org/gufo",
+      "category": "bespoke-hw",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Single-binary engine for AMD Ryzen AI (Strix Halo, Gorgon Halo, Strix Point, 32–192 GiB) with coding-agent prefix caching.",
+      "backends": [
+        "strix-halo",
+        "rocm",
+        "vulkan"
+      ],
+      "formats": [
+        "GGUF",
+        "safetensors"
+      ],
+      "defaultMultiplier": 1.2,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Qwen",
+        "Universal"
+      ]
+    },
+    {
+      "id": "talus",
+      "name": "Talus",
+      "repo": "nsbradley88/talus-public",
+      "repoUrl": "https://github.com/nsbradley88/talus-public",
+      "category": "bespoke-hw",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Rust+HIP Strix Halo engine (Strata lineage) with Qwen4, DFlash2, and vision support.",
+      "backends": [
+        "strix-halo",
+        "rocm"
+      ],
+      "formats": [
+        "strata",
+        "GGUF"
+      ],
+      "defaultMultiplier": 1.24,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Qwen4",
+        "Multimodal"
+      ]
+    },
+    {
+      "id": "arcan",
+      "name": "Arcan",
+      "repo": "Azcar15/Arcan",
+      "repoUrl": "https://github.com/Azcar15/Arcan",
+      "category": "bespoke-hw",
+      "status": [
+        "VERIFIED",
+        "QUIET"
+      ],
+      "license": "MIT",
+      "summary": "From-scratch RDNA3 (gfx1100) HIP engine for Inkling-2-Mini with Wave32 WMMA and DFlash2+UBTree speculation.",
+      "backends": [
+        "rocm"
+      ],
+      "formats": [
+        "safetensors"
+      ],
+      "defaultMultiplier": 1.32,
+      "supportsSpeculative": true,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "Inkling-2-Mini"
+      ]
+    },
+    {
+      "id": "citron",
+      "name": "Citron",
+      "repo": "kazuho/citron",
+      "repoUrl": "https://github.com/kazuho/citron",
+      "category": "bespoke-hw",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Minimalist Ruby + C/C++ + Vulkan engine for Qwen4-35B-A3B on RDNA 3 (and macOS) with deferred-commit drafting.",
+      "backends": [
+        "vulkan",
+        "rocm",
+        "metal"
+      ],
+      "formats": [
+        "safetensors"
+      ],
+      "defaultMultiplier": 1.22,
+      "supportsSpeculative": true,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "Qwen4-35B"
+      ]
+    },
+    {
+      "id": "project-maya",
+      "name": "Project Maya",
+      "repo": "mw00/project-maya",
+      "repoUrl": "https://github.com/mw00/project-maya",
+      "category": "bespoke-hw",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT / Attribution-1.0",
+      "summary": "Native CUDA/HIP/SYCL runtime for GLM-5.3, DeepSeek-V4.1, NemoChonk, and Qwen4.",
+      "backends": [
+        "cuda",
+        "rocm",
+        "sycl"
+      ],
+      "formats": [
+        "safetensors",
+        "FP4"
+      ],
+      "defaultMultiplier": 1.22,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "GLM-5.3",
+        "DeepSeek-V4.1",
+        "Qwen4"
+      ],
+      "note": "Attribution terms apply to src/qwen4moe/."
+    },
+    {
+      "id": "seppia",
+      "name": "Seppia",
+      "repo": "sfumato-ai/seppia",
+      "category": "bespoke-hw",
+      "status": [
+        "VERIFIED",
+        "CLEAN-ROOM ONLY"
+      ],
+      "license": "BUSL-1.1",
+      "summary": "Bare-metal C++20/CUDA engine for Qwen4-35B-A3B & Inkling-2-Mini (benchmark reference only).",
+      "backends": [
+        "cuda"
+      ],
+      "formats": [
+        "FP4",
+        "FP8"
+      ],
+      "defaultMultiplier": 1.38,
+      "supportsSpeculative": true,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "Qwen4-35B",
+        "Inkling-2-Mini"
+      ],
+      "note": "Clean-room benchmark reference only (BUSL-1.1)."
+    },
+    {
+      "id": "halogen-flash",
+      "name": "Halogen Flash Server",
+      "repo": "peonist-ai/halogen-flash-server",
+      "category": "bespoke-hw",
+      "status": [
+        "VERIFIED",
+        "CLEAN-ROOM ONLY"
+      ],
+      "license": "Proprietary EULA",
+      "summary": "Closed-source Strix Halo server for Qwen3.8-Flash-Next and NPU models (ceiling reference only).",
+      "backends": [
+        "strix-halo",
+        "rocm"
+      ],
+      "formats": [
+        "Proprietary"
+      ],
+      "defaultMultiplier": 1.35,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Qwen3.8-Flash-Next"
+      ],
+      "note": "Closed-source; ceiling reference only."
+    },
+    {
+      "id": "mlx-lm",
+      "name": "MLX / mlx-lm",
+      "repo": "ml-explore/mlx-lm",
+      "repoUrl": "https://github.com/ml-explore/mlx-lm",
+      "category": "vendor-edge",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "MIT",
+      "summary": "Apple Silicon unified-memory array framework and LLM runtime using Metal shaders.",
+      "backends": [
+        "metal"
+      ],
+      "formats": [
+        "MLX",
+        "safetensors"
+      ],
+      "defaultMultiplier": 1.18,
+      "supportsSpeculative": true,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "Qwen",
+        "DeepSeek",
+        "Mistral",
+        "Inkling"
+      ]
+    },
+    {
+      "id": "omlx",
+      "name": "oMLX",
+      "repo": "oMLX (community)",
+      "category": "vendor-edge",
+      "status": [
+        "UNVERIFIED"
+      ],
+      "license": "Open Source",
+      "summary": "Apple Silicon server layering continuous batching and SSD/RAM KV caching onto MLX.",
+      "backends": [
+        "metal"
+      ],
+      "formats": [
+        "MLX"
+      ],
+      "defaultMultiplier": 1.16,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Apple Silicon"
+      ]
+    },
+    {
+      "id": "amd-loom",
+      "name": "AMD Loom (HRX)",
+      "repo": "ROCm/hrx-system",
+      "repoUrl": "https://github.com/ROCm/hrx-system",
+      "category": "vendor-edge",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "Apache-2.0 / MIT",
+      "summary": "AMD microsecond-JIT compiler/runtime (HRX) and kernel corpus for Strix Halo and R9700.",
+      "backends": [
+        "strix-halo",
+        "rocm"
+      ],
+      "formats": [
+        "safetensors",
+        "FP4"
+      ],
+      "defaultMultiplier": 1.26,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Strix Halo",
+        "RDNA 4"
+      ]
+    },
+    {
+      "id": "openvino-genai",
+      "name": "OpenVINO GenAI",
+      "repo": "openvinotoolkit/openvino.genai",
+      "repoUrl": "https://github.com/openvinotoolkit/openvino.genai",
+      "category": "vendor-edge",
+      "status": [
+        "UNVERIFIED"
+      ],
+      "license": "Apache-2.0",
+      "summary": "Intel C++/Python runtime targeting x86 CPUs, Arc GPUs, and Core Ultra NPUs.",
+      "backends": [
+        "cpu",
+        "sycl"
+      ],
+      "formats": [
+        "OpenVINO IR"
+      ],
+      "defaultMultiplier": 0.98,
+      "supportsSpeculative": false,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "Intel Arc",
+        "Core Ultra"
+      ]
+    },
+    {
+      "id": "litert-lm",
+      "name": "LiteRT-LM",
+      "repo": "google-ai-edge/LiteRT-LM",
+      "repoUrl": "https://github.com/google-ai-edge/LiteRT-LM",
+      "category": "vendor-edge",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "Apache-2.0",
+      "summary": "On-device LLM runtime (.litertlm packages) for Desktop, Mobile, and Web built atop LiteRT.",
+      "backends": [
+        "cpu",
+        "vulkan"
+      ],
+      "formats": [
+        "litertlm"
+      ],
+      "defaultMultiplier": 0.9,
+      "supportsSpeculative": false,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "Edge",
+        "Compact"
+      ]
+    },
+    {
+      "id": "vllm",
+      "name": "vLLM",
+      "repo": "vllm-project/vllm",
+      "repoUrl": "https://github.com/vllm-project/vllm",
+      "category": "datacenter",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "Apache-2.0",
+      "summary": "PagedAttention continuous-batching serving engine with speculative decoding across NVIDIA, ROCm, and Ascend.",
+      "backends": [
+        "cuda",
+        "rocm"
+      ],
+      "formats": [
+        "safetensors",
+        "FP8",
+        "FP4",
+        "AWQ",
+        "GPTQ"
+      ],
+      "defaultMultiplier": 1.24,
+      "supportsSpeculative": true,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "Universal",
+        "DeepSeek",
+        "Qwen",
+        "Mistral",
+        "Kimi"
+      ]
+    },
+    {
+      "id": "sglang",
+      "name": "SGLang",
+      "repo": "sgl-project/sglang",
+      "repoUrl": "https://github.com/sgl-project/sglang",
+      "category": "datacenter",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "Apache-2.0",
+      "summary": "RadixAttention prefix-caching serving runtime with low-overhead scheduling and structured decoding.",
+      "backends": [
+        "cuda",
+        "rocm"
+      ],
+      "formats": [
+        "safetensors",
+        "FP8",
+        "FP4",
+        "AWQ"
+      ],
+      "defaultMultiplier": 1.28,
+      "supportsSpeculative": true,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "DeepSeek",
+        "Qwen",
+        "Mistral",
+        "GLM"
+      ]
+    },
+    {
+      "id": "tensorrt-llm",
+      "name": "TensorRT-LLM",
+      "repo": "NVIDIA/TensorRT-LLM",
+      "repoUrl": "https://github.com/NVIDIA/TensorRT-LLM",
+      "category": "datacenter",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "Apache-2.0",
+      "summary": "NVIDIA compiler and C++ inference runtime for FP8/FP4/INT4 in-flight batching and multi-GPU TP.",
+      "backends": [
+        "cuda",
+        "blackwell",
+        "ada"
+      ],
+      "formats": [
+        "FP8",
+        "FP4",
+        "INT4"
+      ],
+      "defaultMultiplier": 1.38,
+      "supportsSpeculative": true,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "NVIDIA",
+        "DeepSeek",
+        "Nemotron",
+        "Llama"
+      ]
+    },
+    {
+      "id": "dynamo",
+      "name": "NVIDIA Dynamo",
+      "repo": "ai-dynamo/dynamo",
+      "repoUrl": "https://github.com/ai-dynamo/dynamo",
+      "category": "datacenter",
+      "status": [
+        "VERIFIED"
+      ],
+      "license": "Apache-2.0",
+      "summary": "Disaggregated prefill/decode datacenter serving framework (paired with NIXL/Triton).",
+      "backends": [
+        "cuda",
+        "blackwell"
+      ],
+      "formats": [
+        "FP8",
+        "FP4"
+      ],
+      "defaultMultiplier": 1.34,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": [
+        "Frontier MoE"
+      ]
+    },
+    {
+      "id": "tgi",
+      "name": "TGI",
+      "repo": "huggingface/text-generation-inference",
+      "repoUrl": "https://github.com/huggingface/text-generation-inference",
+      "category": "legacy",
+      "status": [
+        "VERIFIED",
+        "MAINTENANCE"
+      ],
+      "license": "Apache-2.0",
+      "summary": "Entered maintenance mode Dec 2025; HF recommends vLLM, SGLang, llama.cpp, or MLX.",
+      "backends": [
+        "cuda"
+      ],
+      "formats": [
+        "safetensors",
+        "FP8",
+        "AWQ"
+      ],
+      "defaultMultiplier": 1,
+      "supportsSpeculative": false,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "Legacy"
+      ]
+    },
+    {
+      "id": "exllamav2",
+      "name": "ExLlamaV2",
+      "repo": "turboderp-org/exllamav2",
+      "repoUrl": "https://github.com/turboderp-org/exllamav2",
+      "category": "legacy",
+      "status": [
+        "VERIFIED",
+        "ARCHIVED"
+      ],
+      "license": "MIT",
+      "summary": "Archived after v0.3.2; superseded by ExLlamaV3.",
+      "backends": [
+        "cuda"
+      ],
+      "formats": [
+        "EXL2/3"
+      ],
+      "defaultMultiplier": 1.12,
+      "supportsSpeculative": false,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "Legacy"
+      ]
+    },
+    {
+      "id": "autoawq",
+      "name": "AutoAWQ",
+      "repo": "casper-hansen/AutoAWQ",
+      "category": "legacy",
+      "status": [
+        "VERIFIED",
+        "ARCHIVED"
+      ],
+      "license": "MIT",
+      "summary": "Deprecated May 2025; AWQ moved to llm-compressor and mlx-lm.",
+      "backends": [
+        "cuda"
+      ],
+      "formats": [
+        "AWQ"
+      ],
+      "defaultMultiplier": 1,
+      "supportsSpeculative": false,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "Legacy"
+      ]
+    },
+    {
+      "id": "autogptq",
+      "name": "AutoGPTQ",
+      "repo": "AutoGPTQ/AutoGPTQ",
+      "category": "legacy",
+      "status": [
+        "VERIFIED",
+        "ARCHIVED"
+      ],
+      "license": "MIT",
+      "summary": "Stopped late 2024; superseded by GPTQModel.",
+      "backends": [
+        "cuda"
+      ],
+      "formats": [
+        "GPTQ"
+      ],
+      "defaultMultiplier": 0.96,
+      "supportsSpeculative": false,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "Legacy"
+      ]
+    },
+    {
+      "id": "ipex-llm",
+      "name": "IPEX-LLM",
+      "repo": "intel/ipex-llm",
+      "category": "legacy",
+      "status": [
+        "VERIFIED",
+        "ARCHIVED"
+      ],
+      "license": "Apache-2.0",
+      "summary": "Archived read-only Jan 2026 with an Intel security advisory for unpatched issues.",
+      "backends": [
+        "sycl",
+        "cpu"
+      ],
+      "formats": [
+        "GGUF"
+      ],
+      "defaultMultiplier": 0.9,
+      "supportsSpeculative": false,
+      "supportsOffload": false,
+      "modelAffinity": [
+        "Legacy"
+      ],
+      "note": "Archived with unpatched security advisory."
+    }
+  ]
+}

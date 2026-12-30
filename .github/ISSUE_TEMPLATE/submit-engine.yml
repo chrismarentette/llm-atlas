@@ -1,0 +1,90 @@
+name: Submit Inference Engine
+description: Propose a new open-source, local, or serving LLM inference engine for data/engines.json.
+title: "[Engine] "
+labels: ["engine-submission", "unverified"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for contributing to the **Inference and Model Atlas**!
+        All submissions enter as **`UNVERIFIED`** until source, license, and basic metadata are reviewed. Public repositories only.
+  - type: input
+    id: name
+    attributes:
+      label: Engine Name
+      placeholder: e.g., llama.cpp, Radiance, Basalt
+    validations:
+      required: true
+  - type: input
+    id: repo_url
+    attributes:
+      label: Public Repository URL
+      description: Must be an HTTPS link (GitHub, Codeberg, GitLab, etc.).
+      placeholder: https://github.com/owner/repo
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - universal
+        - llama-fork
+        - tiered-moe
+        - bespoke-hw
+        - consumer-quant
+        - rust-native
+        - vendor-edge
+        - datacenter
+        - legacy
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: License (SPDX)
+      placeholder: e.g., MIT, Apache-2.0, AGPL-3.0, BUSL-1.1, Proprietary
+    validations:
+      required: true
+  - type: checkboxes
+    id: backends
+    attributes:
+      label: Supported Backends
+      options:
+        - label: cuda
+        - label: ada
+        - label: blackwell
+        - label: rocm
+        - label: strix-halo
+        - label: metal
+        - label: vulkan
+        - label: sycl
+        - label: cpu
+        - label: nvme
+  - type: input
+    id: formats
+    attributes:
+      label: Weight Formats
+      placeholder: e.g., GGUF, safetensors, FP4, FP8, EXL2/3, MLX
+    validations:
+      required: true
+  - type: checkboxes
+    id: capabilities
+    attributes:
+      label: Notable Capabilities
+      options:
+        - label: Native speculative drafting (MTP / DFlash2 / DSpark / EAGLE-3)
+        - label: Tiered offload (GPU -> Host RAM / NVMe)
+        - label: Ships opaque prebuilt installer or proprietary binaries (flag in note)
+  - type: textarea
+    id: summary
+    attributes:
+      label: Short Factual Summary
+      description: 1–2 sentences covering architecture, standout kernels, or target hardware.
+    validations:
+      required: true
+  - type: input
+    id: affinity
+    attributes:
+      label: Model / Hardware Affinity (optional)
+      placeholder: e.g., Qwen4, DeepSeek-V4.1, Strix Halo, RTX 4090

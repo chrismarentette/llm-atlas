@@ -1,0 +1,998 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
+import { CompareView } from './components/CompareView';
+import { CuratedListDrawer } from './components/CuratedListDrawer';
+import { EnginesAndHardware } from './components/EnginesAndHardware';
+import { LiveTopLists } from './components/LiveTopLists';
+import { LineagesView } from './components/LineagesView';
+import { SimilarityMatrix } from './components/SimilarityMatrix';
+import { SparsityMap } from './components/SparsityMap';
+import { DIFF_PRESETS, FAMILIES, MODELS, WEIGHT_CLASSES } from './data/moeAtlas';
+import type {
+  AtlasTab,
+  CuratedModel,
+  DiffPreset,
+  FamilyKey,
+  HardwareId,
+  HardwarePreset,
+  HardwareTarget,
+  KvQuantId,
+  LiveCatalogPayload,
+  QuantId,
+  UnifiedModelRow,
+} from './types/atlas';
+
+const NAV_ITEMS: Array<{ id: AtlasTab; label: string }> = [
+  { id: 'map', label: 'Architecture Map' },
+  { id: 'compare', label: 'Compare' },
+  { id: 'matrix', label: 'Matrix' },
+  { id: 'qwen', label: 'Lineages' },
+  { id: 'top', label: 'Top Lists' },
+  { id: 'engines', label: 'Engines' },
+];
+
+const PREFS_KEY = 'moe-atlas-prefs-v1';
+const PRESETS_KEY = 'moe-atlas-diff-presets-v1';
+const HW_PRESETS_KEY = 'moe-atlas-hw-presets-v1';
+const CURATED_MODELS_KEY = 'moe-atlas-curated-models-v1';
+
+interface SavedPrefs {
+  quantId: QuantId;
+  kvQuantId: KvQuantId;
+  contextLength: number;
+  hardwareId: HardwareId;
+  engineId: string;
+  enableSpeculative: boolean;
+  customEngineMultipliers: Record<string, number>;
+  customHwUtil: Record<string, number>;
+  activeHardwarePresetId: string | null;
+}
+
+const DEFAULT_PREFS: SavedPrefs = {
+  quantId: 'mxfp4',
+  kvQuantId: 'q8_0',
+  contextLength: 32768,
+  hardwareId: 'rtx24',
+  engineId: 'llama-cpp',
+  enableSpeculative: true,
+  customEngineMultipliers: {},
+  customHwUtil: {},
+  activeHardwarePresetId: null,
+};
+
+function loadPrefs(): SavedPrefs {
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (!raw) return DEFAULT_PREFS;
+    const parsed = JSON.parse(raw) as Partial<SavedPrefs>;
+    const validKv: KvQuantId[] = ['fp16', 'fp8', 'q8_0', 'q4_0'];
+    return {
+      quantId: parsed.quantId ?? DEFAULT_PREFS.quantId,
+      kvQuantId: parsed.kvQuantId && validKv.includes(parsed.kvQuantId)
+        ? parsed.kvQuantId
+        : DEFAULT_PREFS.kvQuantId,
+      contextLength: typeof parsed.contextLength === 'number' ? parsed.contextLength : DEFAULT_PREFS.contextLength,
+      hardwareId: parsed.hardwareId ?? DEFAULT_PREFS.hardwareId,
+      engineId: typeof parsed.engineId === 'string' ? parsed.engineId : DEFAULT_PREFS.engineId,
+      enableSpeculative:
+        typeof parsed.enableSpeculative === 'boolean'
+          ? parsed.enableSpeculative
+          : DEFAULT_PREFS.enableSpeculative,
+      customEngineMultipliers:
+        parsed.customEngineMultipliers && typeof parsed.customEngineMultipliers === 'object'
+          ? parsed.customEngineMultipliers
+          : {},
+      customHwUtil:
+        parsed.customHwUtil && typeof parsed.customHwUtil === 'object' ? parsed.customHwUtil : {},
+      activeHardwarePresetId:
+        typeof parsed.activeHardwarePresetId === 'string' ? parsed.activeHardwarePresetId : null,
+    };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+function loadHardwarePresets(): HardwarePreset[] {
+  try {
+    const raw = localStorage.getItem(HW_PRESETS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is HardwarePreset => {
+      if (!item || typeof item !== 'object') return false;
+      const p = item as Partial<HardwarePreset>;
+      return (
+        typeof p.id === 'string' &&
+        p.id.trim().length > 0 &&
+        typeof p.name === 'string' &&
+        p.name.trim().length > 0 &&
+        typeof p.hardwareId === 'string' &&
+        typeof p.engineId === 'string' &&
+        typeof p.quantId === 'string' &&
+        typeof p.contextLength === 'number'
+      );
+    });
+  } catch {
+    return [];
+  }
+}
+
+function loadCuratedModels(): CuratedModel[] {
+  try {
+    const raw = localStorage.getItem(CURATED_MODELS_KEY);
+    // Preserve intentional empty array [] when user clears all defaults
+    if (raw === null) return MODELS;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return MODELS;
+    return parsed.filter((item): item is CuratedModel => {
+      if (!item || typeof item !== 'object') return false;
+      const m = item as Partial<CuratedModel>;
+      return (
+        typeof m.id === 'string' &&
+        m.id.trim().length > 0 &&
+        typeof m.name === 'string' &&
+        m.name.trim().length > 0 &&
+        typeof m.tech === 'object' &&
+        m.tech !== null
+      );
+    });
+  } catch {
+    return MODELS;
+  }
+}
+
+function loadPresets(validIds: Set<string>): DiffPreset[] {
+  try {
+    const raw = localStorage.getItem(PRESETS_KEY);
+    // Only seed defaults when nothing has been saved yet (preserve intentional empty array [])
+    if (raw === null) return DIFF_PRESETS.filter((p) => validIds.has(p.pair[0]) && validIds.has(p.pair[1]));
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return DIFF_PRESETS;
+    return parsed.filter((item): item is DiffPreset => {
+      if (!item || typeof item !== 'object') return false;
+      const p = item as Partial<DiffPreset>;
+      return (
+        typeof p.id === 'string' &&
+        p.id.trim().length > 0 &&
+        typeof p.label === 'string' &&
+        p.label.trim().length > 0 &&
+        Array.isArray(p.pair) &&
+        p.pair.length === 2 &&
+        typeof p.pair[0] === 'string' &&
+        typeof p.pair[1] === 'string' &&
+        validIds.has(p.pair[0]) &&
+        validIds.has(p.pair[1])
+      );
+    });
+  } catch {
+    return DIFF_PRESETS;
+  }
+}
+
+function getPeerForModel(modelId: string, list: CuratedModel[]): string {
+  const target = list.find((m) => m.id === modelId);
+  if (!target) return list[0]?.id ?? '';
+  const wc = WEIGHT_CLASSES.find((w) => w.id === target.weightClass);
+  if (wc) {
+    if (wc.featuredPair[0] === modelId && list.some((m) => m.id === wc.featuredPair[1])) {
+      return wc.featuredPair[1];
+    }
+    if (wc.featuredPair[1] === modelId && list.some((m) => m.id === wc.featuredPair[0])) {
+      return wc.featuredPair[0];
+    }
+  }
+  const sameClass = list.find((m) => m.id !== modelId && m.weightClass === target.weightClass);
+  return sameClass?.id ?? list.find((m) => m.id !== modelId)?.id ?? modelId;
+}
+
+function mapFamilyToKey(familyLabel: string): FamilyKey {
+  const f = familyLabel.toLowerCase();
+  if (f.includes('qwen')) return 'qwen';
+  if (f.includes('deepseek')) return 'deepseek';
+  if (f.includes('mistral')) return 'mistral';
+  if (f.includes('tencent') || f.includes('hunyuan') || f.includes('hy4')) return 'tencent';
+  if (f.includes('inkling')) return 'inkling';
+  return 'amber';
+}
+
+export default function App() {
+  const initialPrefs = loadPrefs();
+  const [curatedModels, setCuratedModels] = useState<CuratedModel[]>(loadCuratedModels);
+  const [isCuratedDrawerOpen, setIsCuratedDrawerOpen] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState<AtlasTab>('map');
+  const [selectedModelId, setSelectedModelId] = useState<string>(() => {
+    const initial = loadCuratedModels();
+    return initial.find((m) => m.id === 'deepseek-v41-flash')?.id ?? initial[0]?.id ?? '';
+  });
+
+  // Corrected default diff pairing: DeepSeek-V4.1-Flash vs Tencent Hy4 / Hy4.1 Flash
+  const [modelAId, setModelAId] = useState<string>(() => {
+    const initial = loadCuratedModels();
+    return initial.find((m) => m.id === 'deepseek-v41-flash')?.id ?? initial[0]?.id ?? '';
+  });
+  const [modelBId, setModelBId] = useState<string>(() => {
+    const initial = loadCuratedModels();
+    return initial.find((m) => m.id === 'hy4-flash')?.id ?? initial[1]?.id ?? initial[0]?.id ?? '';
+  });
+  const [presets, setPresets] = useState<DiffPreset[]>(() => {
+    const initial = loadCuratedModels();
+    return loadPresets(new Set(initial.map((m) => m.id)));
+  });
+
+  // Shared quantization, hardware & engine workbench preferences
+  const [quantId, setQuantId] = useState<QuantId>(initialPrefs.quantId);
+  const [kvQuantId, setKvQuantId] = useState<KvQuantId>(initialPrefs.kvQuantId);
+  const [contextLength, setContextLength] = useState<number>(initialPrefs.contextLength);
+  const [hardwareId, setHardwareId] = useState<HardwareId>(initialPrefs.hardwareId);
+  const [engineId, setEngineId] = useState<string>(initialPrefs.engineId);
+  const [enableSpeculative, setEnableSpeculative] = useState<boolean>(initialPrefs.enableSpeculative);
+  const [customEngineMultipliers, setCustomEngineMultipliers] = useState<Record<string, number>>(
+    initialPrefs.customEngineMultipliers
+  );
+  const [customHwUtil, setCustomHwUtil] = useState<Record<string, number>>(initialPrefs.customHwUtil);
+  const [hardwarePresets, setHardwarePresets] = useState<HardwarePreset[]>(loadHardwarePresets);
+  const [activeHardwarePresetId, setActiveHardwarePresetId] = useState<string | null>(
+    initialPrefs.activeHardwarePresetId
+  );
+  const [workspaceNotice, setWorkspaceNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  const customHardwareProfiles = useMemo<HardwareTarget[]>(
+    () =>
+      hardwarePresets
+        .map((p) => p.customHardware)
+        .filter((h): h is HardwareTarget => Boolean(h)),
+    [hardwarePresets]
+  );
+
+  // Live OpenRouter + Hugging Face catalog state
+  const [liveData, setLiveData] = useState<LiveCatalogPayload | null>(null);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+
+  const handleExportWorkspace = useCallback(() => {
+    const payload = {
+      app: 'inference-and-model-atlas',
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      curatedModels,
+      presets,
+      hardwarePresets,
+      prefs: {
+        quantId,
+        kvQuantId,
+        contextLength,
+        hardwareId,
+        engineId,
+        enableSpeculative,
+        customEngineMultipliers,
+        customHwUtil,
+      },
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `inference-model-atlas-workspace-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    setWorkspaceNotice({ kind: 'ok', text: 'Exported workspace JSON backup.' });
+  }, [
+    curatedModels,
+    presets,
+    hardwarePresets,
+    quantId,
+    kvQuantId,
+    contextLength,
+    hardwareId,
+    engineId,
+    enableSpeculative,
+    customEngineMultipliers,
+    customHwUtil,
+  ]);
+
+  const handleImportWorkspace = useCallback((file: File) => {
+    if (file.size > 2 * 1024 * 1024) {
+      setWorkspaceNotice({ kind: 'err', text: 'Import file exceeds 2 MB limit.' });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result ?? ''));
+        if (!parsed || typeof parsed !== 'object' || parsed.app !== 'inference-and-model-atlas') {
+          setWorkspaceNotice({ kind: 'err', text: 'Invalid workspace JSON file.' });
+          return;
+        }
+        if (Array.isArray(parsed.curatedModels)) {
+          const validModels = parsed.curatedModels
+            .slice(0, 200)
+            .filter((item: unknown): item is CuratedModel => {
+              if (!item || typeof item !== 'object') return false;
+              const m = item as Partial<CuratedModel>;
+              return (
+                typeof m.id === 'string' &&
+                typeof m.name === 'string' &&
+                m.tech !== null &&
+                typeof m.tech === 'object'
+              );
+            });
+          setCuratedModels(validModels);
+          if (validModels.length > 0) setSelectedModelId(validModels[0].id);
+        }
+        if (Array.isArray(parsed.presets)) {
+          const validPresets = parsed.presets
+            .slice(0, 100)
+            .filter((item: unknown): item is DiffPreset => {
+              if (!item || typeof item !== 'object') return false;
+              const p = item as Partial<DiffPreset>;
+              return (
+                typeof p.id === 'string' &&
+                typeof p.label === 'string' &&
+                Array.isArray(p.pair) &&
+                p.pair.length === 2
+              );
+            });
+          setPresets(validPresets);
+        }
+        if (Array.isArray(parsed.hardwarePresets)) {
+          const validHw = parsed.hardwarePresets
+            .slice(0, 50)
+            .filter((item: unknown): item is HardwarePreset => {
+              if (!item || typeof item !== 'object') return false;
+              const h = item as Partial<HardwarePreset>;
+              return (
+                typeof h.id === 'string' &&
+                typeof h.name === 'string' &&
+                typeof h.hardwareId === 'string' &&
+                typeof h.engineId === 'string'
+              );
+            });
+          setHardwarePresets(validHw);
+        }
+        if (parsed.prefs && typeof parsed.prefs === 'object') {
+          const pr = parsed.prefs as Partial<SavedPrefs>;
+          if (pr.quantId) setQuantId(pr.quantId);
+          if (pr.kvQuantId && ['fp16', 'fp8', 'q8_0', 'q4_0'].includes(pr.kvQuantId)) {
+            setKvQuantId(pr.kvQuantId);
+          }
+          if (typeof pr.contextLength === 'number' && Number.isFinite(pr.contextLength)) {
+            setContextLength(pr.contextLength);
+          }
+          if (typeof pr.hardwareId === 'string') setHardwareId(pr.hardwareId);
+          if (typeof pr.engineId === 'string') setEngineId(pr.engineId);
+          if (typeof pr.enableSpeculative === 'boolean') setEnableSpeculative(pr.enableSpeculative);
+        }
+        setWorkspaceNotice({ kind: 'ok', text: 'Imported workspace JSON successfully.' });
+      } catch {
+        setWorkspaceNotice({ kind: 'err', text: 'Could not parse JSON file.' });
+      }
+    };
+    reader.readAsText(file);
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        PREFS_KEY,
+        JSON.stringify({
+          quantId,
+          kvQuantId,
+          contextLength,
+          hardwareId,
+          engineId,
+          enableSpeculative,
+          customEngineMultipliers,
+          customHwUtil,
+          activeHardwarePresetId,
+        })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [
+    quantId,
+    contextLength,
+    hardwareId,
+    engineId,
+    enableSpeculative,
+    customEngineMultipliers,
+    customHwUtil,
+    activeHardwarePresetId,
+  ]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(HW_PRESETS_KEY, JSON.stringify(hardwarePresets));
+    } catch {
+      // ignore storage errors
+    }
+  }, [hardwarePresets]);
+
+  const handleEngineMultiplierChange = useCallback((id: string, value: number) => {
+    setCustomEngineMultipliers((prev) => ({ ...prev, [id]: value }));
+  }, []);
+
+  const handleHwUtilChange = useCallback((id: string, value: number) => {
+    setCustomHwUtil((prev) => ({ ...prev, [id]: value }));
+  }, []);
+
+  const handleResetCalibration = useCallback(() => {
+    setCustomEngineMultipliers({});
+    setCustomHwUtil({});
+  }, []);
+
+  const handleApplyHardwarePreset = useCallback((preset: HardwarePreset) => {
+    setHardwareId(preset.hardwareId);
+    setEngineId(preset.engineId);
+    setQuantId(preset.quantId);
+    setContextLength(preset.contextLength);
+    setEnableSpeculative(preset.enableSpeculative);
+    if (typeof preset.hwUtilOverride === 'number') {
+      setCustomHwUtil((prev) => ({ ...prev, [preset.hardwareId]: preset.hwUtilOverride! }));
+    }
+    if (typeof preset.engineMultOverride === 'number') {
+      setCustomEngineMultipliers((prev) => ({ ...prev, [preset.engineId]: preset.engineMultOverride! }));
+    }
+    setActiveHardwarePresetId(preset.id);
+  }, []);
+
+  const handleSaveHardwarePreset = useCallback((preset: Omit<HardwarePreset, 'id'>) => {
+    const id = `hw-preset-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const nextHardwareId = preset.customHardware ? preset.customHardware.id : preset.hardwareId;
+    const saved: HardwarePreset = { ...preset, id, hardwareId: nextHardwareId };
+    setHardwarePresets((prev) => [...prev, saved]);
+    setHardwareId(saved.hardwareId);
+    setEngineId(saved.engineId);
+    setQuantId(saved.quantId);
+    setContextLength(saved.contextLength);
+    setEnableSpeculative(saved.enableSpeculative);
+    if (typeof saved.hwUtilOverride === 'number') {
+      setCustomHwUtil((prev) => ({ ...prev, [saved.hardwareId]: saved.hwUtilOverride! }));
+    }
+    if (typeof saved.engineMultOverride === 'number') {
+      setCustomEngineMultipliers((prev) => ({ ...prev, [saved.engineId]: saved.engineMultOverride! }));
+    }
+    setActiveHardwarePresetId(id);
+  }, []);
+
+  const handleDeleteHardwarePreset = useCallback((presetId: string) => {
+    setHardwarePresets((prev) => {
+      const target = prev.find((p) => p.id === presetId);
+      if (target?.customHardware) {
+        setHardwareId((cur) => (cur === target.customHardware!.id ? 'rtx24' : cur));
+      }
+      return prev.filter((p) => p.id !== presetId);
+    });
+    setActiveHardwarePresetId((cur) => (cur === presetId ? null : cur));
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CURATED_MODELS_KEY, JSON.stringify(curatedModels));
+    } catch {
+      // ignore storage errors
+    }
+  }, [curatedModels]);
+
+  const isCuratedModified = useMemo(() => {
+    if (curatedModels.length !== MODELS.length) return true;
+    return curatedModels.some((m, i) => m.id !== MODELS[i]?.id || m.isUserAdded);
+  }, [curatedModels]);
+
+  const handleAddCuratedModel = useCallback((model: CuratedModel) => {
+    setCuratedModels((prev) => [model, ...prev]);
+    setSelectedModelId(model.id);
+  }, []);
+
+  const handleDeleteCuratedModel = useCallback((id: string) => {
+    setCuratedModels((prev) => {
+      const next = prev.filter((m) => m.id !== id);
+      setSelectedModelId((cur) => (cur === id ? next[0]?.id ?? '' : cur));
+      setModelAId((cur) => (cur === id ? next[0]?.id ?? '' : cur));
+      setModelBId((cur) => (cur === id ? next[1]?.id ?? next[0]?.id ?? '' : cur));
+      return next;
+    });
+    setPresets((prev) => prev.filter((p) => p.pair[0] !== id && p.pair[1] !== id));
+  }, []);
+
+  const handleClearCuratedModels = useCallback(() => {
+    setCuratedModels([]);
+    setSelectedModelId('');
+    setModelAId('');
+    setModelBId('');
+    setPresets([]);
+  }, []);
+
+  const handleRestoreDefaultModels = useCallback(() => {
+    setCuratedModels(MODELS);
+    setSelectedModelId('deepseek-v41-flash');
+    setModelAId('deepseek-v41-flash');
+    setModelBId('hy4-flash');
+    setPresets(DIFF_PRESETS);
+  }, []);
+
+  const handlePromoteLiveModel = useCallback((row: UnifiedModelRow) => {
+    setCuratedModels((prev) => {
+      if (row.curatedId && prev.some((m) => m.id === row.curatedId)) return prev;
+      const slug = `live-${row.key.replace(/[^a-z0-9]/gi, '-').toLowerCase()}`;
+      if (prev.some((m) => m.id === slug)) return prev;
+
+      const hasWeights = row.totalB !== null && row.totalB > 0;
+      const famKey = mapFamilyToKey(row.family);
+      const isClosedApi = !hasWeights && row.originType === 'openrouter' && row.formats.length === 0;
+      const totalB = hasWeights ? row.totalB! : 0;
+      const activeB = hasWeights ? row.activeB ?? row.totalB! : 0;
+      const isDense = hasWeights && !row.isMoE;
+      const archType = isClosedApi ? 'other' : row.isMoE ? 'moe' : 'dense';
+
+      const promoted: CuratedModel = {
+        id: slug,
+        name: row.displayName,
+        shortName: row.displayName.length > 20 ? `${row.displayName.slice(0, 19)}…` : row.displayName,
+        org: row.family,
+        family: famKey,
+        familyLabel: row.family || FAMILIES[famKey].name,
+        weightClass: row.weightClass ?? (totalB > 560 ? 'frontier' : totalB > 190 ? 'heavy-engram' : totalB > 60 ? 'mid-flash' : 'compact'),
+        totalB,
+        backboneB: totalB,
+        activeB,
+        totalDisplay: hasWeights ? (totalB >= 1000 ? `${(totalB / 1000).toFixed(1)}T` : `${totalB}B`) : 'Undisclosed',
+        activeDisplay: hasWeights ? `${activeB}B` : 'Undisclosed',
+        sparsityPct: hasWeights && totalB > 0 ? Math.max(0, Math.round((1 - activeB / totalB) * 100)) : 0,
+        engramB: row.engramB,
+        looped: false,
+        localFit: hasWeights && totalB <= 55,
+        kvTier: row.kvTier,
+        hasDrafter: false,
+        matchKeywords: [row.displayName.toLowerCase()],
+        summary: isClosedApi
+          ? 'API-only / closed-weight model promoted from OpenRouter live catalog (weights undisclosed).'
+          : `Promoted from live catalog (${row.formats.join(', ') || 'weights listed'}).`,
+        experts: {
+          total: isDense || !hasWeights ? 1 : 64,
+          activeRouted: isDense || !hasWeights ? 1 : 4,
+          shared: 0,
+          latent: false,
+        },
+        layerPatternTitle: isClosedApi ? 'Undisclosed architecture' : row.isMoE ? 'Sparse MoE stack' : 'Dense transformer stack',
+        layerBlocks: [
+          {
+            label: isClosedApi ? 'API-only' : row.isMoE ? 'MoE layers' : 'Dense layers',
+            color: FAMILIES[famKey].ink,
+            count: 1,
+            note: hasWeights ? `${activeB}B active` : 'Undisclosed',
+          },
+        ],
+        extras: {
+          memory: isClosedApi ? 'API-only' : 'Local / GPU resident',
+          kv: row.kvTier,
+          drafter: 'Standard decode',
+          quantOpt: row.formats.join(', ') || (isClosedApi ? 'API only' : 'GGUF'),
+        },
+        tags: isClosedApi ? ['closed'] : isDense ? ['dense'] : [],
+        tech: {
+          hybridLinear: row.kvTier === 'hybrid-linear' ? 2 : 0,
+          sparseAttn: row.kvTier === 'mla' || row.kvTier === 'sparse-csa' ? 1 : 0,
+          engram: row.engramB > 0 ? 2 : 0,
+          latentMoe: 0,
+          looped: 0,
+          residual: 0,
+          drafter: 0,
+          muonFp4: row.formats.some((f) => /fp4|nvfp4|mxfp4/i.test(f)) ? 2 : 0,
+        },
+        techNotes: {},
+        nativeFormat: row.formats[0] ?? (isClosedApi ? 'API only' : 'Safetensors'),
+        openness: isClosedApi ? 'closed-api' : 'open-weight',
+        architectureType: archType,
+        isUserAdded: true,
+      };
+      setSelectedModelId(promoted.id);
+      return [promoted, ...prev];
+    });
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PRESETS_KEY, JSON.stringify(presets));
+    } catch {
+      // ignore storage errors
+    }
+  }, [presets]);
+
+  const handleAddPreset = useCallback((label: string, pair: [string, string], classTag?: string) => {
+    const cleanLabel = label.trim();
+    if (!cleanLabel) return;
+    const id = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setPresets((prev) => [
+      ...prev,
+      {
+        id,
+        label: cleanLabel,
+        classTag: classTag?.trim() || undefined,
+        pair,
+      },
+    ]);
+  }, []);
+
+  const handleDeletePreset = useCallback((presetId: string) => {
+    setPresets((prev) => prev.filter((p) => p.id !== presetId));
+  }, []);
+
+  const handleResetPresets = useCallback(() => {
+    const validIds = new Set(curatedModels.map((m) => m.id));
+    setPresets(DIFF_PRESETS.filter((p) => validIds.has(p.pair[0]) && validIds.has(p.pair[1])));
+  }, [curatedModels]);
+
+  const syncLiveData = useCallback(async (forceRefresh = false) => {
+    setIsSyncing(true);
+    setSyncError(null);
+    try {
+      const endpoint = forceRefresh ? '/api/catalog/live?refresh=1' : '/api/catalog/live';
+      const res = await fetch(endpoint);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const payload = (await res.json()) as LiveCatalogPayload;
+      setLiveData(payload);
+      if (!payload.sources.openrouter.ok && !payload.sources.huggingface.ok) {
+        setSyncError('Public catalogs are temporarily unreachable. Showing curated atlas baseline.');
+      } else if (!payload.sources.openrouter.ok) {
+        setSyncError('OpenRouter catalog temporarily unreachable. Showing Hugging Face live data plus curated baseline.');
+      } else if (!payload.sources.huggingface.ok) {
+        setSyncError('Hugging Face catalog temporarily unreachable. Showing OpenRouter live data plus curated baseline.');
+      }
+    } catch {
+      setSyncError('Could not refresh live OpenRouter and Hugging Face data. Showing curated baseline.');
+    } finally {
+      setIsSyncing(false);
+    }
+  }, []);
+
+  // Load live public catalog once in the background on mount
+  useEffect(() => {
+    void syncLiveData(false);
+  }, [syncLiveData]);
+
+  const handleCompareModelWithPeer = (modelId: string) => {
+    setModelAId(modelId);
+    setModelBId(getPeerForModel(modelId, curatedModels));
+    setActiveTab('compare');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleComparePair = (idA: string, idB: string) => {
+    setModelAId(idA);
+    setModelBId(idB);
+    setActiveTab('compare');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const chapterHeading: Record<AtlasTab, { kicker: string; title: string; subtitle: string }> = {
+    map: {
+      kicker: `Chapter 01 · ${curatedModels.length} Curated Models · Open-Weight, Sparse, Dense & API`,
+      title: 'Inference & Model Atlas',
+      subtitle:
+        'Customizable comparative map of sparse MoEs, dense transformers, hybrid linear/SSM designs, host-RAM offloaded tables, and looped depth — edit or replace the list locally anytime.',
+    },
+    compare: {
+      kicker: 'Chapter 02 · Weight-Class Peer Comparisons',
+      title: 'Side-by-Side Architecture Diff',
+      subtitle:
+        'Compare matched weight-class peers across open-weight, open-source, MoE, dense, and optional closed API reference entries with editable presets.',
+    },
+    matrix: {
+      kicker: 'Chapter 03 · Convergence & Speculative Decoding',
+      title: 'Architecture, Traits & Drafters Matrix',
+      subtitle:
+        'Compare model traits alongside a dedicated speculative decoding matrix covering MTP, DFlash2, DSpark, DFly2, EAGLE-3, engine readiness, and community spot-check notes.',
+    },
+    qwen: {
+      kicker: 'Chapter 04 · Multi-Family Evolution',
+      title: 'Model Family Lineages',
+      subtitle:
+        'Track architectural evolution across Qwen, DeepSeek, Mistral, GLM, and Kimi — from early dense/softmax baselines to hybrid linear attention, Engram offload, and looped depth.',
+    },
+    top: {
+      kicker: 'Chapter 05 · Live Catalog & Deployment Math',
+      title: 'OpenRouter & Hugging Face Top Lists',
+      subtitle:
+        'Live model rankings with exact HF config.json inspection, OpenRouter provider endpoints, KV-cache precision sizing, and one-click promotion into your curated atlas.',
+    },
+    engines: {
+      kicker: 'Chapter 06 · Runtimes, Quant Quality & Hardware Index',
+      title: 'Hardware Index & Inference Engines',
+      subtitle:
+        'Transparent decode and prefill/TTFT math, KV-cache quantization, quality retention notes, live runtime releases, and custom saved hardware rigs.',
+    },
+  };
+
+  const currentIntro = chapterHeading[activeTab];
+
+  return (
+    <div className="min-h-screen flex flex-col bg-canvas text-ink atlas-grid-subtle">
+      {/* Strict 3-Zone Editorial Top Bar */}
+      <header className="sticky top-0 z-40 bg-canvas/95 backdrop-blur-sm border-b border-border-hairline">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+          {/* Zone 1: Single-line brand wordmark */}
+          <button
+            type="button"
+            onClick={() => setActiveTab('map')}
+            className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-ink whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Inference &amp; Model Atlas
+          </button>
+
+          {/* Zone 2: 5 concise single-line text nav links */}
+          <nav className="hidden md:flex items-center gap-6 text-sm" aria-label="Primary navigation">
+            {NAV_ITEMS.map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`py-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer border-b-2 ${
+                    active
+                      ? 'border-lapis text-ink font-semibold'
+                      : 'border-transparent text-ink-secondary hover:text-ink font-medium'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Zone 3: 1 primary action */}
+          <div className="flex items-center shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                void syncLiveData(true);
+                setActiveTab('top');
+              }}
+              disabled={isSyncing}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ink text-white text-xs font-medium hover:bg-stone-800 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
+              {isSyncing ? 'Syncing…' : 'Sync Live Data'}
+            </button>
+          </div>
+        </div>
+
+        {/* Compact Mobile Navigation Strip */}
+        <div className="md:hidden border-t border-border-hairline px-4 overflow-x-auto">
+          <div className="flex items-center gap-5 py-2.5">
+            {NAV_ITEMS.map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`text-xs whitespace-nowrap shrink-0 pb-0.5 border-b-2 cursor-pointer ${
+                    active ? 'border-lapis text-ink font-semibold' : 'border-transparent text-ink-secondary'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content Container */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-6">
+        {workspaceNotice && (
+          <div
+            className={`px-4 py-2.5 rounded-lg border text-xs flex items-center justify-between gap-3 ${
+              workspaceNotice.kind === 'ok'
+                ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+                : 'bg-rose-50/70 border-rose-200 text-rose-900'
+            }`}
+          >
+            <span>{workspaceNotice.text}</span>
+            <button
+              type="button"
+              onClick={() => setWorkspaceNotice(null)}
+              className="text-xs underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+        {/* Editorial Chapter Header */}
+        <div className="pb-5 border-b border-border-hairline flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+          <div className="max-w-3xl">
+            <div className="text-xs text-ink-muted mb-1.5">{currentIntro.kicker}</div>
+            <h1 className="font-serif text-3xl sm:text-4xl font-medium text-ink tracking-tight leading-tight">
+              {currentIntro.title}
+            </h1>
+            <p className="text-sm sm:text-[15px] text-ink-secondary leading-relaxed mt-2">
+              {currentIntro.subtitle}
+            </p>
+          </div>
+
+          {activeTab === 'map' && (
+            <div className="flex items-center gap-6 text-xs shrink-0 font-mono tabular-nums text-ink-secondary">
+              <button
+                type="button"
+                onClick={() => setIsCuratedDrawerOpen(true)}
+                className="text-left hover:text-lapis transition-colors cursor-pointer"
+              >
+                <div className="text-[10px] font-sans text-ink-muted">Curated List (Edit)</div>
+                <div className="text-sm font-semibold text-ink underline decoration-border-strong underline-offset-4">
+                  {curatedModels.length}
+                </div>
+              </button>
+              <div>
+                <div className="text-[10px] font-sans text-ink-muted">Live OpenRouter</div>
+                <div className="text-sm font-semibold text-ink">
+                  {liveData?.sources.openrouter.ok ? liveData.sources.openrouter.count : '—'}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-sans text-ink-muted">Live Hugging Face</div>
+                <div className="text-sm font-semibold text-ink">
+                  {liveData?.sources.huggingface.ok ? liveData.sources.huggingface.count : '—'}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Active View */}
+        {activeTab === 'map' && (
+          <SparsityMap
+            curatedModels={curatedModels}
+            onOpenCuratedManager={() => setIsCuratedDrawerOpen(true)}
+            selectedModelId={selectedModelId}
+            onSelectModel={setSelectedModelId}
+            onCompareModel={handleCompareModelWithPeer}
+            quantId={quantId}
+            contextLength={contextLength}
+            hardwareId={hardwareId}
+            engineId={engineId}
+            enableSpeculative={enableSpeculative}
+            customEngineMultipliers={customEngineMultipliers}
+            customHwUtil={customHwUtil}
+            customHardwareProfiles={customHardwareProfiles}
+          />
+        )}
+
+        {activeTab === 'compare' && (
+          <CompareView
+            curatedModels={curatedModels}
+            onOpenCuratedManager={() => setIsCuratedDrawerOpen(true)}
+            modelAId={modelAId}
+            modelBId={modelBId}
+            onChangeModelA={setModelAId}
+            onChangeModelB={setModelBId}
+            quantId={quantId}
+            onChangeQuant={setQuantId}
+            contextLength={contextLength}
+            hardwareId={hardwareId}
+            engineId={engineId}
+            enableSpeculative={enableSpeculative}
+            customEngineMultipliers={customEngineMultipliers}
+            customHwUtil={customHwUtil}
+            customHardwareProfiles={customHardwareProfiles}
+            presets={presets}
+            onAddPreset={handleAddPreset}
+            onDeletePreset={handleDeletePreset}
+            onResetPresets={handleResetPresets}
+          />
+        )}
+
+        {activeTab === 'matrix' && (
+          <SimilarityMatrix
+            curatedModels={curatedModels}
+            onOpenCuratedManager={() => setIsCuratedDrawerOpen(true)}
+            onComparePair={handleComparePair}
+            onCompareModel={handleCompareModelWithPeer}
+            quantId={quantId}
+            contextLength={contextLength}
+            hardwareId={hardwareId}
+            engineId={engineId}
+            customEngineMultipliers={customEngineMultipliers}
+            customHwUtil={customHwUtil}
+            customHardwareProfiles={customHardwareProfiles}
+          />
+        )}
+
+        {activeTab === 'qwen' && <LineagesView onOpenCompare={handleCompareModelWithPeer} />}
+
+        {activeTab === 'top' && (
+          <LiveTopLists
+            curatedModels={curatedModels}
+            onOpenCuratedManager={() => setIsCuratedDrawerOpen(true)}
+            onPromoteLiveModel={handlePromoteLiveModel}
+            liveData={liveData}
+            isLoading={isSyncing}
+            error={syncError}
+            onRefresh={() => void syncLiveData(true)}
+            quantId={quantId}
+            onChangeQuant={setQuantId}
+            contextLength={contextLength}
+            onChangeContext={setContextLength}
+            hardwareId={hardwareId}
+            onChangeHardware={setHardwareId}
+            engineId={engineId}
+            onChangeEngine={setEngineId}
+            enableSpeculative={enableSpeculative}
+            customEngineMultipliers={customEngineMultipliers}
+            customHwUtil={customHwUtil}
+            customHardwareProfiles={customHardwareProfiles}
+            hardwarePresets={hardwarePresets}
+            activeHardwarePresetId={activeHardwarePresetId}
+            onApplyHardwarePreset={handleApplyHardwarePreset}
+            onOpenEnginesTab={() => setActiveTab('engines')}
+            onInspectCurated={handleCompareModelWithPeer}
+          />
+        )}
+
+        {activeTab === 'engines' && (
+          <EnginesAndHardware
+            curatedModels={curatedModels}
+            liveData={liveData}
+            quantId={quantId}
+            onChangeQuant={setQuantId}
+            contextLength={contextLength}
+            onChangeContext={setContextLength}
+            hardwareId={hardwareId}
+            onChangeHardware={(id) => {
+              setHardwareId(id);
+              setActiveHardwarePresetId(null);
+            }}
+            engineId={engineId}
+            onChangeEngine={(id) => {
+              setEngineId(id);
+              setActiveHardwarePresetId(null);
+            }}
+            enableSpeculative={enableSpeculative}
+            onToggleSpeculative={setEnableSpeculative}
+            customEngineMultipliers={customEngineMultipliers}
+            onChangeEngineMultiplier={handleEngineMultiplierChange}
+            customHwUtil={customHwUtil}
+            onChangeHwUtil={handleHwUtilChange}
+            onResetCalibration={handleResetCalibration}
+            hardwarePresets={hardwarePresets}
+            activeHardwarePresetId={activeHardwarePresetId}
+            customHardwareProfiles={customHardwareProfiles}
+            onSaveHardwarePreset={handleSaveHardwarePreset}
+            onApplyHardwarePreset={handleApplyHardwarePreset}
+            onDeleteHardwarePreset={handleDeleteHardwarePreset}
+            kvQuantId={kvQuantId}
+            onChangeKvQuant={setKvQuantId}
+            onExportWorkspace={handleExportWorkspace}
+            onImportWorkspace={handleImportWorkspace}
+          />
+        )}
+      </main>
+
+      <CuratedListDrawer
+        isOpen={isCuratedDrawerOpen}
+        onClose={() => setIsCuratedDrawerOpen(false)}
+        curatedModels={curatedModels}
+        isModified={isCuratedModified}
+        onAddModel={handleAddCuratedModel}
+        onDeleteModel={handleDeleteCuratedModel}
+        onClearAll={handleClearCuratedModels}
+        onRestoreDefaults={handleRestoreDefaultModels}
+        onExportWorkspace={handleExportWorkspace}
+        onImportWorkspace={handleImportWorkspace}
+      />
+
+      {/* Quiet Editorial Footer */}
+      <footer className="border-t border-border-hairline bg-canvas mt-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-ink-muted">
+          <span>Inference and Model Atlas · Technical Research Reference</span>
+          <span>Live sources: OpenRouter, Hugging Face &amp; GitHub Releases APIs</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
