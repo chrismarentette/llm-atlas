@@ -26,6 +26,13 @@ import type {
   UnifiedModelRow,
 } from '../types/atlas';
 import {
+  formatDerivationLine,
+  needsOriginCallout,
+  ORIGIN_BADGE_STYLES,
+  ORIGIN_LABELS,
+  ORIGIN_SHORT_LABELS,
+} from '../utils/derivation';
+import {
   buildUnifiedCatalog,
   estimateQuantMemory,
   exportRowsToCsv,
@@ -275,7 +282,7 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
       if (sourceFilter === 'huggingface' && !r.huggingfaceUrl && r.originType !== 'huggingface') return false;
       if (familyFilter !== 'All' && r.family !== familyFilter) return false;
       if (q) {
-        const hay = `${r.displayName} ${r.family} ${r.formats.join(' ')} ${r.openrouterId ?? ''} ${r.huggingfaceId ?? ''}`.toLowerCase();
+        const hay = `${r.displayName} ${r.family} ${r.formats.join(' ')} ${r.openrouterId ?? ''} ${r.huggingfaceId ?? ''} ${ORIGIN_LABELS[r.derivation.kind]} ${r.derivation.baseModel ?? ''} ${r.derivation.baseMaker ?? ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
 
@@ -871,7 +878,7 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
                           onClick={() => setActiveRow(row)}
                           className="hover:bg-canvas/80 transition-colors cursor-pointer"
                         >
-                          <td className="py-3 px-5 max-w-[270px]">
+                          <td className="py-3 px-5 max-w-[300px]">
                             <div className="font-semibold text-ink truncate" title={row.displayName}>
                               {row.displayName}
                             </div>
@@ -879,6 +886,27 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
                               {row.family} · {row.isMoE ? 'MoE' : 'Dense'} · {sourceLabel}
                               {row.formats.length > 0 ? ` · ${row.formats.slice(0, 2).join(', ')}` : ''}
                             </div>
+                            {(needsOriginCallout(row.derivation) || row.derivation.kind === 'original') && (
+                              <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                <span
+                                  title={`${ORIGIN_LABELS[row.derivation.kind]}${row.derivation.inferred ? ' (inferred)' : ''}: ${row.derivation.note ?? ''}`}
+                                  className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[9.5px] font-medium leading-none whitespace-nowrap ${ORIGIN_BADGE_STYLES[row.derivation.kind]}`}
+                                >
+                                  {ORIGIN_SHORT_LABELS[row.derivation.kind]}
+                                  {row.derivation.inferred ? '*' : ''}
+                                </span>
+                                {row.derivation.multiModelBundle && (
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-[9.5px] font-medium leading-none whitespace-nowrap bg-warn-bg text-warn-ink-strong border-warn-border">
+                                    Multi-model
+                                  </span>
+                                )}
+                                {formatDerivationLine(row.derivation) && (
+                                  <span className="text-[10px] text-ink-secondary truncate max-w-[200px]">
+                                    {formatDerivationLine(row.derivation)}
+                                  </span>
+                                )}
+                              </div>
+                            )}
                           </td>
                           <td className="py-3 px-3 text-right font-mono tabular-nums text-ink whitespace-nowrap">
                             {formatParams(row.totalB)}
@@ -962,6 +990,25 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
                     ? `Sparse MoE: about ${formatParams(activeRow.activeB ?? activeRow.totalB)} of ${formatParams(activeRow.totalB)} parameters run per token${activeRow.engramB > 0 ? `, with ${activeRow.engramB}B offloaded to host RAM` : ''}.`
                     : `Dense model: all ${formatParams(activeRow.totalB)} parameters run per token, so memory use is high but behavior is straightforward.`}
                 </p>
+                <div className="mt-2 rounded-md border border-border-hairline bg-canvas px-2.5 py-2 text-[11px] space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium leading-none ${ORIGIN_BADGE_STYLES[activeRow.derivation.kind]}`}
+                    >
+                      {ORIGIN_LABELS[activeRow.derivation.kind]}
+                      {activeRow.derivation.inferred ? ' *' : ''}
+                    </span>
+                    {activeRow.derivation.baseModel && (
+                      <span className="text-ink-secondary">
+                        Base: <strong className="text-ink font-medium">{activeRow.derivation.baseModel}</strong>
+                        {activeRow.derivation.baseMaker ? ` (${activeRow.derivation.baseMaker})` : ''}
+                      </span>
+                    )}
+                  </div>
+                  {activeRow.derivation.note && (
+                    <p className="text-ink-secondary leading-relaxed">{activeRow.derivation.note}</p>
+                  )}
+                </div>
               </div>
               <button
                 type="button"

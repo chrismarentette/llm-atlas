@@ -5,6 +5,12 @@ import type { CuratedModel, HardwareId, HardwareTarget, QuantId } from '../types
 import { estimateQuantMemory, getHardwareTarget, getQuantPreset } from '../utils/quantMath';
 import { BADGE_TONES, getModelBadges, getModelOneLiner } from '../utils/plainLanguage';
 import {
+  getModelDerivation,
+  needsOriginCallout,
+  ORIGIN_BADGE_STYLES,
+  ORIGIN_LABELS,
+} from '../utils/derivation';
+import {
   CollapseButton,
   GlossaryTrigger,
   Hint,
@@ -676,6 +682,20 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
                   </span>
                 ))}
               </div>
+              {(() => {
+                const deriv = getModelDerivation(selectedModel);
+                if (!needsOriginCallout(deriv)) return null;
+                return (
+                  <div className={`mt-2.5 rounded-lg border px-3 py-2 text-[11px] space-y-1 ${ORIGIN_BADGE_STYLES[deriv.kind]}`}>
+                    <div className="font-semibold">
+                      {ORIGIN_LABELS[deriv.kind]}
+                      {deriv.baseModel ? ` — Base: ${deriv.baseModel}` : ''}
+                      {deriv.baseMaker ? ` (${deriv.baseMaker})` : ''}
+                    </div>
+                    {deriv.note && <div className="opacity-90 leading-relaxed">{deriv.note}</div>}
+                  </div>
+                );
+              })()}
             </div>
 
             {inspectorOpen && (
@@ -712,6 +732,15 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
             {/* Accession Metadata Definition List */}
             <MoreDetail id="map-accession-meta" label="More detail: layer pattern, routing, KV & drafter">
             <dl className="divide-y divide-border-hairline text-xs">
+              <div className="py-2 flex justify-between gap-3">
+                <dt className="text-ink-muted shrink-0">Origin / lineage</dt>
+                <dd className="text-ink text-right font-medium">
+                  {ORIGIN_LABELS[getModelDerivation(selectedModel).kind]}
+                  {getModelDerivation(selectedModel).baseModel
+                    ? ` (${getModelDerivation(selectedModel).baseModel})`
+                    : ''}
+                </dd>
+              </div>
               <div className="py-2 flex justify-between gap-3">
                 <dt className="text-ink-muted shrink-0">Layer pattern</dt>
                 <dd className="text-ink text-right font-medium">{selectedModel.layerPatternTitle}</dd>

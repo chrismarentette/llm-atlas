@@ -8,7 +8,9 @@ import type {
   HardwareTarget,
   LiveCatalogPayload,
   ModelAccess,
+  ModelDerivation,
   ModelModality,
+  ModelOriginKind,
   ProvenanceKind,
   QuantId,
   UnifiedModelRow,
@@ -23,6 +25,14 @@ import {
   PROVENANCE_STYLES,
 } from '../utils/access';
 import {
+  formatDerivationLine,
+  needsOriginCallout,
+  ORIGIN_BADGE_STYLES,
+  ORIGIN_DESCRIPTIONS,
+  ORIGIN_LABELS,
+  ORIGIN_SHORT_LABELS,
+} from '../utils/derivation';
+import {
   buildUnifiedCatalog,
   formatContext,
   formatParams,
@@ -33,6 +43,7 @@ import {
 type AccessFacet = 'all' | ModelAccess;
 type WeightFacet = 'all' | WeightClassId | 'undisclosed';
 type SourceFacet = 'all' | 'curated' | 'live';
+type OriginFacet = 'all' | 'original' | 'derived-any' | 'joint-or-cross' | 'quant-repack' | 'unknown';
 
 interface MasterCatalogViewProps {
   curatedModels: CuratedModel[];
@@ -101,6 +112,19 @@ function AccessBadge({ access }: { access: ModelAccess }) {
   );
 }
 
+function OriginBadge({ derivation }: { derivation: ModelDerivation }) {
+  const kind: ModelOriginKind = derivation.kind;
+  return (
+    <span
+      title={`${ORIGIN_LABELS[kind]}${derivation.inferred ? ' (inferred from ID)' : ''}: ${derivation.note ?? ORIGIN_DESCRIPTIONS[kind]}`}
+      className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium leading-none whitespace-nowrap ${ORIGIN_BADGE_STYLES[kind]}`}
+    >
+      {ORIGIN_SHORT_LABELS[kind]}
+      {derivation.inferred && kind !== 'unknown' ? '*' : ''}
+    </span>
+  );
+}
+
 function isCuratedRow(row: UnifiedModelRow): boolean {
   return row.originType === 'curated' || row.originType === 'curated+live';
 }
@@ -125,6 +149,7 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
   const [weightFilter, setWeightFilter] = useState<WeightFacet>('all');
   const [modalityFilter, setModalityFilter] = useState<'all' | ModelModality>('all');
   const [sourceFilter, setSourceFilter] = useState<SourceFacet>('all');
+  const [originFilter, setOriginFilter] = useState<OriginFacet>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
@@ -188,6 +213,17 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
       if (modalityFilter !== 'all' && row.modality !== modalityFilter) return false;
       if (sourceFilter === 'curated' && !isCuratedRow(row)) return false;
       if (sourceFilter === 'live' && isCuratedRow(row) && row.originType !== 'curated+live') return false;
+      if (originFilter === 'original' && row.derivation.kind !== 'original') return false;
+      if (originFilter === 'derived-any' && !needsOriginCallout(row.derivation)) return false;
+      if (
+        originFilter === 'joint-or-cross' &&
+        row.derivation.kind !== 'joint-collab' &&
+        row.derivation.kind !== 'cross-maker-derivative'
+      ) {
+        return false;
+      }
+      if (originFilter === 'quant-repack' && row.derivation.kind !== 'quant-repack') return false;
+      if (originFilter === 'unknown' && row.derivation.kind !== 'unknown') return false;
       if (q) {
         const hay = [
           row.displayName,
@@ -197,6 +233,9 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
           row.licenseNote ?? '',
           row.formats.join(' '),
           ACCESS_LABELS[row.access],
+          ORIGIN_LABELS[row.derivation.kind],
+          row.derivation.baseModel ?? '',
+          row.derivation.baseMaker ?? '',
         ]
           .join(' ')
           .toLowerCase();
@@ -204,7 +243,7 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
       }
       return true;
     });
-  }, [unifiedRows, accessFilter, familyFilter, weightFilter, modalityFilter, sourceFilter, searchQuery]);
+  }, [unifiedRows, accessFilter, familyFilter, weightFilter, modalityFilter, sourceFilter, originFilter, searchQuery]);
 
   const groupedRows = useMemo(() => {
     const groups: Record<ModelAccess, UnifiedModelRow[]> = {
@@ -234,6 +273,7 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
     (weightFilter !== 'all' ? 1 : 0) +
     (modalityFilter !== 'all' ? 1 : 0) +
     (sourceFilter !== 'all' ? 1 : 0) +
+    (originFilter !== 'all' ? 1 : 0) +
     (searchQuery.trim() ? 1 : 0);
 
   const resetFilters = () => {
@@ -242,6 +282,7 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
     setWeightFilter('all');
     setModalityFilter('all');
     setSourceFilter('all');
+    setOriginFilter('all');
     setSearchQuery('');
   };
 
@@ -394,6 +435,19 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
               <option value="curated">Curated only</option>
               <option value="live">Live snapshot rows</option>
             </select>
+            <select
+              aria-label="Filter by origin or derivation"
+              value={originFilter}
+              onChange={(e) => setOriginFilter(e.target.value as OriginFacet)}
+              className="bg-canvas border border-border-hairline rounded-lg px-2.5 py-1.5 text-xs text-ink focus:border-lapis focus:outline-none"
+            >
+              <option value="all">All Origins</option>
+              <option value="original">First-Party Original</option>
+              <option value="derived-any">Any Derived / Joint / Bundle</option>
+              <option value="joint-or-cross">Joint / Cross-Maker Only</option>
+              <option value="quant-repack">Quant Repacks</option>
+              <option value="unknown">Undisclosed / Verify</option>
+            </select>
           </div>
         </div>
 
@@ -512,7 +566,7 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
                                   onClick={() => setExpandedKey(expanded ? null : row.key)}
                                   className="hover:bg-canvas/80 transition-colors cursor-pointer align-top"
                                 >
-                                  <td className="py-3 px-5 max-w-[280px]">
+                                  <td className="py-3 px-5 max-w-[300px]">
                                     <div className="flex items-center gap-1.5">
                                       {expanded ? (
                                         <ChevronDown className="w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden="true" />
@@ -523,6 +577,19 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
                                         {row.displayName}
                                       </span>
                                     </div>
+                                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                      <OriginBadge derivation={row.derivation} />
+                                      {row.derivation.multiModelBundle && (
+                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded border text-[10px] font-medium leading-none whitespace-nowrap bg-warn-bg text-warn-ink-strong border-warn-border">
+                                          Multi-model card
+                                        </span>
+                                      )}
+                                    </div>
+                                    {formatDerivationLine(row.derivation) && (
+                                      <div className="text-[10.5px] text-ink-secondary mt-1 leading-snug">
+                                        {formatDerivationLine(row.derivation)}
+                                      </div>
+                                    )}
                                     <div className="text-[11px] text-ink-muted mt-0.5 truncate">
                                       {row.provider ?? 'Provider n/a'}
                                       {row.licenseNote ? ` · ${row.licenseNote}` : ''}
@@ -625,6 +692,31 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
                                             </div>
                                           )}
                                         </div>
+                                        <div className="bg-surface border border-border-hairline rounded-lg p-3 sm:col-span-2 lg:col-span-4">
+                                          <div className="text-[10px] uppercase tracking-wide text-ink-muted mb-1">
+                                            Origin &amp; Lineage (Derivative Check)
+                                          </div>
+                                          <div className="flex flex-wrap items-center gap-2">
+                                            <OriginBadge derivation={row.derivation} />
+                                            <span className="font-medium text-ink">{ORIGIN_LABELS[row.derivation.kind]}</span>
+                                            {row.derivation.baseModel && (
+                                              <span className="text-[11px] text-ink-secondary">
+                                                Base: <strong className="text-ink font-medium">{row.derivation.baseModel}</strong>
+                                                {row.derivation.baseMaker ? ` (${row.derivation.baseMaker})` : ''}
+                                              </span>
+                                            )}
+                                            {row.derivation.inferred && (
+                                              <span className="text-[10.5px] text-ink-muted">
+                                                (inferred from catalog metadata — verify model card)
+                                              </span>
+                                            )}
+                                          </div>
+                                          {row.derivation.note && (
+                                            <div className="text-[11px] text-ink-secondary mt-1.5 leading-relaxed">
+                                              {row.derivation.note}
+                                            </div>
+                                          )}
+                                        </div>
                                       </div>
 
                                       <div className="flex flex-wrap items-center gap-2">
@@ -689,7 +781,9 @@ export const MasterCatalogView: React.FC<MasterCatalogViewProps> = ({
         <ProvenanceBadge kind="estimate" /> inferred or approximate,{' '}
         <ProvenanceBadge kind="unknown" /> not publicly disclosed,{' '}
         <ProvenanceBadge kind="n/a" /> not applicable (e.g. no public pricing for self-hosted weights). See{' '}
-        <code className="font-mono">docs/VERACITY.md</code> for the spot-check process.
+        <code className="font-mono">docs/VERACITY.md</code> for the spot-check process. Origin badges marked{' '}
+        <span className="font-mono">*</span> are inferred heuristically from live repo/model IDs rather than curated
+        verification; check the upstream model card for authoritative lineage.
       </div>
     </div>
   );

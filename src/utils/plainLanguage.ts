@@ -1,5 +1,6 @@
 import type { CuratedModel } from '../types/atlas';
 import type { GlossaryKey } from '../data/glossary';
+import { getModelDerivation } from './derivation';
 
 export interface PlainBadge {
   label: string;
@@ -27,6 +28,20 @@ export function getModelBadges(model: CuratedModel): PlainBadge[] {
   if (model.looped) badges.push({ label: 'Looped depth', tone: 'neutral', term: 'looped-depth' });
   if (model.hasDrafter) badges.push({ label: 'Speculative drafter', tone: 'neutral', term: 'drafter' });
   if (model.localFit && model.totalB > 0) badges.push({ label: 'Local-capable', tone: 'emerald', term: 'local-fit' });
+
+  const deriv = getModelDerivation(model);
+  if (deriv.kind === 'joint-collab') {
+    badges.push({ label: 'Joint build', tone: 'amber' });
+  } else if (deriv.kind === 'cross-maker-derivative') {
+    badges.push({ label: 'Derived (other maker)', tone: 'amber' });
+  } else if (deriv.kind === 'same-maker-derived') {
+    badges.push({ label: 'Same-maker derived', tone: 'lapis' });
+  } else if (deriv.kind === 'quant-repack') {
+    badges.push({ label: 'Quant repack', tone: 'neutral' });
+  }
+  if (deriv.multiModelBundle) {
+    badges.push({ label: 'Multi-model card', tone: 'amber' });
+  }
   return badges;
 }
 

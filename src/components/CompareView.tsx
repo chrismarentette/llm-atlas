@@ -17,6 +17,14 @@ import {
 import { formatReviewedDate, getReviewFreshness } from '../utils/presetFreshness';
 import { BADGE_TONES, getModelBadges, getModelOneLiner } from '../utils/plainLanguage';
 import {
+  formatDerivationLine,
+  getModelDerivation,
+  needsOriginCallout,
+  ORIGIN_BADGE_STYLES,
+  ORIGIN_LABELS,
+  ORIGIN_SHORT_LABELS,
+} from '../utils/derivation';
+import {
   CollapseButton,
   GlossaryTrigger,
   Hint,
@@ -125,6 +133,18 @@ function ModelDiffColumn({
               </span>
             ))}
           </div>
+          {(() => {
+            const deriv = getModelDerivation(model);
+            if (!needsOriginCallout(deriv)) return null;
+            return (
+              <div className={`mt-2 rounded-md border px-2.5 py-1.5 text-[11px] leading-relaxed ${ORIGIN_BADGE_STYLES[deriv.kind]}`}>
+                <strong className="font-semibold">{ORIGIN_LABELS[deriv.kind]}</strong>
+                {deriv.baseModel ? ` · Base: ${deriv.baseModel}` : ''}
+                {deriv.baseMaker ? ` (${deriv.baseMaker})` : ''}
+                {deriv.note ? <div className="mt-0.5 opacity-90">{deriv.note}</div> : null}
+              </div>
+            );
+          })()}
         </div>
         <div className="text-right shrink-0 font-mono tabular-nums">
           <div className="text-base font-semibold" style={{ color: fam.ink }}>
@@ -899,6 +919,20 @@ export const CompareView: React.FC<CompareViewProps> = ({
                             <td className="py-3.5 px-5">
                               <div className="font-semibold text-ink">{m.name}</div>
                               <div className="text-[11px] text-ink-muted mt-0.5">{m.org}</div>
+                              {(() => {
+                                const deriv = getModelDerivation(m);
+                                const line = formatDerivationLine(deriv);
+                                return (
+                                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                    <span
+                                      className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[9.5px] font-medium leading-none ${ORIGIN_BADGE_STYLES[deriv.kind]}`}
+                                    >
+                                      {ORIGIN_SHORT_LABELS[deriv.kind]}
+                                    </span>
+                                    {line && <span className="text-[10px] text-ink-secondary">{line}</span>}
+                                  </div>
+                                );
+                              })()}
                             </td>
                             <td className="py-3.5 px-3 text-right font-mono tabular-nums text-ink">
                               {m.totalB >= 1000 ? `${(m.totalB / 1000).toFixed(1)}T` : `${m.totalB}B`}

@@ -2,6 +2,7 @@ import { classifyModelDrafter } from '../data/drafters';
 import { ENGINE_CATALOG, getEngineById, HARDWARE_INDEX } from '../data/enginesAndHardware';
 import { KV_QUANT_PRESETS, QUANT_PRESETS, TECHNIQUES } from '../data/moeAtlas';
 import { getModelAccess, getModelModality, getModelProvenance } from './access';
+import { getModelDerivation, inferLiveModelDerivation, ORIGIN_LABELS } from './derivation';
 import type {
   CuratedModel,
   FormulaBreakdown,
@@ -422,6 +423,7 @@ export function buildUnifiedCatalog(
             : baseProvenance.pricing,
         note: baseProvenance.note,
       },
+      derivation: getModelDerivation(cm),
       curatedId: cm.id,
       openrouterUrl: matchOr?.url ?? null,
       huggingfaceUrl: matchHf?.url ?? null,
@@ -506,6 +508,11 @@ export function buildUnifiedCatalog(
         pricing: 'live',
         note: 'Live OpenRouter catalog snapshot; parameter counts inferred when available, otherwise undisclosed.',
       },
+      derivation: inferLiveModelDerivation(o.id, o.name, o.family, o.provider, {
+        hfBaseModel: matchingHf?.baseModelId,
+        hfBaseRelation: matchingHf?.baseModelRelation,
+        openRouterBaseHint: o.baseModelHint,
+      }),
       curatedId: null,
       openrouterUrl: o.url,
       huggingfaceUrl: matchingHf?.url ?? null,
@@ -576,6 +583,10 @@ export function buildUnifiedCatalog(
         pricing: 'n/a',
         note: 'Live Hugging Face catalog snapshot; parameter counts inferred from model metadata when available.',
       },
+      derivation: inferLiveModelDerivation(h.id, h.name, h.family, h.author, {
+        hfBaseModel: h.baseModelId,
+        hfBaseRelation: h.baseModelRelation,
+      }),
       curatedId: null,
       openrouterUrl: null,
       huggingfaceUrl: h.url,
@@ -633,6 +644,9 @@ export function exportRowsToCsv(rows: UnifiedModelRow[], quantLabel: string): vo
     'Model',
     'Family',
     'Source',
+    'Origin / Lineage',
+    'Base Model',
+    'Base Maker',
     'Type',
     'Total Params (B)',
     'Active Params (B)',
@@ -670,6 +684,9 @@ export function exportRowsToCsv(rows: UnifiedModelRow[], quantLabel: string): vo
         r.displayName,
         r.family,
         r.originType,
+        `${ORIGIN_LABELS[r.derivation.kind]}${r.derivation.inferred ? ' (inferred)' : ''}`,
+        r.derivation.baseModel ?? '',
+        r.derivation.baseMaker ?? '',
         r.isMoE ? 'MoE' : 'Dense/Other',
         r.totalB ?? '',
         r.activeB ?? '',

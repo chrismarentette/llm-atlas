@@ -48,6 +48,32 @@ export interface ModelProvenance {
   note?: string;
 }
 
+/**
+ * Authorship / lineage distinction so derived, co-pretrained, or repackaged
+ * builds are never mistaken for standalone first-party base architectures.
+ */
+export type ModelOriginKind =
+  | 'original'
+  | 'joint-collab'
+  | 'same-maker-derived'
+  | 'cross-maker-derivative'
+  | 'quant-repack'
+  | 'unknown';
+
+export interface ModelDerivation {
+  kind: ModelOriginKind;
+  /** Upstream base model or blueprint name when derived/repackaged/co-pretrained. */
+  baseModel?: string;
+  /** Upstream maker(s) responsible for the base model or co-pretraining. */
+  baseMaker?: string;
+  /** Plain-language provenance explanation shown inline in tables/inspectors. */
+  note?: string;
+  /** True when classified heuristically from live catalog metadata rather than curated verification. */
+  inferred?: boolean;
+  /** True when a single reference card bundles unrelated models/makers side by side. */
+  multiModelBundle?: boolean;
+}
+
 export type ArchitectureType =
   | 'moe'
   | 'dense'
@@ -228,6 +254,8 @@ export interface CuratedModel {
   contextLength?: number;
   /** Field-level veracity/provenance markers. */
   provenance?: ModelProvenance;
+  /** Verified origin/authorship classification (original vs joint vs derived). */
+  derivation?: ModelDerivation;
   architectureType?: ArchitectureType;
   isUserAdded?: boolean;
 }
@@ -303,6 +331,8 @@ export interface NormalizedOpenRouterModel {
   isMoEHint: boolean;
   inferredParamsB: number | null;
   inferredActiveB: number | null;
+  /** Optional upstream base model phrase extracted from OpenRouter model description. */
+  baseModelHint?: string | null;
   url: string;
 }
 
@@ -323,6 +353,10 @@ export interface NormalizedHFModel {
   isMoEHint: boolean;
   inferredParamsB: number | null;
   inferredActiveB: number | null;
+  /** Upstream base model repo declared in HF model card / base_model tags. */
+  baseModelId?: string | null;
+  /** HF base_model relationship when tagged (finetune, quantized, merge, adapter, base). */
+  baseModelRelation?: string | null;
   lastModified: string | null;
   url: string;
 }
@@ -469,6 +503,8 @@ export interface UnifiedModelRow {
   hosting: string | null;
   modality: ModelModality;
   provenance: ModelProvenance;
+  /** Origin / derivative classification (curated or conservative live heuristic). */
+  derivation: ModelDerivation;
   openrouterUrl: string | null;
   huggingfaceUrl: string | null;
   openrouterId: string | null;

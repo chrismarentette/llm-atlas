@@ -276,6 +276,10 @@ export const MODELS: CuratedModel[] = [
     hosting: 'Self-host (GGUF/Safetensors) or hosted API',
     modality: 'text',
     provenance: { weights: 'curated', context: 'n/a', pricing: 'n/a', note: 'Curated atlas baseline; live snapshot fields override when matched.' },
+    derivation: {
+      kind: 'original',
+      note: 'Original first-party Alibaba Qwen3 MoE architecture trained from scratch.',
+    },
   },
   {
     id: 'qwen38-max',
@@ -321,6 +325,10 @@ export const MODELS: CuratedModel[] = [
     hosting: 'Hosted API + downloadable open weights',
     modality: 'text',
     provenance: { weights: 'curated', context: 'n/a', pricing: 'n/a', note: 'Curated atlas baseline; live snapshot fields override when matched.' },
+    derivation: {
+      kind: 'original',
+      note: 'First-party Alibaba Qwen hybrid Gated DeltaNet + Gated Attention architecture.',
+    },
   },
   {
     id: 'qwen38-flash-next',
@@ -373,6 +381,10 @@ export const MODELS: CuratedModel[] = [
     hosting: 'Self-host / hosted API',
     modality: 'text',
     provenance: { weights: 'curated', context: 'n/a', pricing: 'n/a', note: 'Curated atlas baseline; live snapshot fields override when matched.' },
+    derivation: {
+      kind: 'original',
+      note: 'First-party Alibaba Qwen experimental blueprint preceding Qwen4.',
+    },
   },
   {
     id: 'qwen4-35b',
@@ -425,6 +437,12 @@ export const MODELS: CuratedModel[] = [
     hosting: 'Self-host (GGUF/FP8) or hosted API',
     modality: 'text',
     provenance: { weights: 'curated', context: 'n/a', pricing: 'n/a', note: 'Curated atlas baseline; live snapshot fields override when matched.' },
+    derivation: {
+      kind: 'same-maker-derived',
+      baseModel: 'Qwen3.8-Flash-Next blueprint',
+      baseMaker: 'Alibaba Qwen',
+      note: 'First-party production successor built on Alibaba Qwen’s own Qwen3.8-Flash-Next architecture.',
+    },
   },
   {
     id: 'deepseek-v3',
@@ -469,6 +487,10 @@ export const MODELS: CuratedModel[] = [
     hosting: 'Self-host or hosted API',
     modality: 'text',
     provenance: { weights: 'curated', context: 'n/a', pricing: 'n/a', note: 'Curated atlas baseline; live snapshot fields override when matched.' },
+    derivation: {
+      kind: 'original',
+      note: 'Original first-party DeepSeek base/chat architecture. Note: DeepSeek-R1 (matched by keyword) is a same-maker RL derivative of DeepSeek-V3-Base, while third-party R1-Distill-Qwen/Llama builds are cross-maker derivatives.',
+    },
   },
   {
     id: 'deepseek-v41-flash',
@@ -520,12 +542,16 @@ export const MODELS: CuratedModel[] = [
     hosting: 'Self-host (high-RAM offload) or hosted API',
     modality: 'text',
     provenance: { weights: 'curated', context: 'n/a', pricing: 'n/a', note: 'Curated atlas baseline; live snapshot fields override when matched.' },
+    derivation: {
+      kind: 'original',
+      note: 'First-party DeepSeek Causal Encoder-Decoder (CED) architecture with CSA2, Engram memory, and DSpark drafter.',
+    },
   },
   {
     id: 'mistral-5-nano',
     name: 'Mistral 5 Nano',
     shortName: 'Mistral 5 Nano',
-    org: 'Mistral AI',
+    org: 'Mistral AI + NVIDIA',
     family: 'mistral',
     familyLabel: 'Mistral',
     weightClass: 'mid-flash',
@@ -542,7 +568,7 @@ export const MODELS: CuratedModel[] = [
     hasDrafter: true,
     matchKeywords: ['mistral-5-nano', 'mistral-5', 'mistral-nano'],
     summary:
-      'Ultra-efficient single-H200 powerhouse combining Gated DeltaProduct (GDP) linear layers with sparse MQA, 512 experts, Muon optimizer, and native MXFP4. Direct weight-class peer to Qwen3.8-Flash-Next.',
+      'Joint Mistral AI × NVIDIA (Nemotron Coalition) build combining Gated DeltaProduct (GDP) linear layers with sparse MQA, 512 experts, Muon optimizer, and native MXFP4. Co-pretrained with NVIDIA, post-trained by Mistral AI.',
     experts: { total: 512, activeRouted: 10, shared: 1, latent: false },
     layerPatternTitle: 'Hybrid Gated DeltaProduct (GDP) + Sparse MQA',
     layerBlocks: [
@@ -566,10 +592,16 @@ export const MODELS: CuratedModel[] = [
     nativeFormat: 'Native MXFP4',
     access: 'local-open',
     license: 'Apache-2.0 / Mistral open-weight terms',
-    provider: 'Mistral AI',
+    provider: 'Mistral AI (with NVIDIA Nemotron Coalition)',
     hosting: 'Self-host or hosted API',
     modality: 'text',
     provenance: { weights: 'curated', context: 'n/a', pricing: 'n/a', note: 'Curated atlas baseline; live snapshot fields override when matched.' },
+    derivation: {
+      kind: 'joint-collab',
+      baseModel: 'Nemotron Coalition pretrain (NemoChonk-Nano-95B-A7B)',
+      baseMaker: 'NVIDIA + Mistral AI',
+      note: 'Co-pretrained jointly with NVIDIA via the Nemotron Coalition and post-trained by Mistral AI — not a solo Mistral-only architecture.',
+    },
   },
   {
     id: 'hy4-flash',
@@ -620,6 +652,12 @@ export const MODELS: CuratedModel[] = [
     hosting: 'Self-host (high-RAM offload) or hosted API',
     modality: 'text',
     provenance: { weights: 'curated', context: 'n/a', pricing: 'n/a', note: 'Curated atlas baseline; live snapshot fields override when matched.' },
+    derivation: {
+      kind: 'same-maker-derived',
+      baseModel: 'Tencent Hy4 / Hy4 Flash',
+      baseMaker: 'Tencent',
+      note: 'Same-maker iterative release: Hy4.1 Flash builds directly on Tencent’s earlier Hy4 / Hy4 Flash model.',
+    },
   },
   {
     id: 'inkling-2-mini',
@@ -672,6 +710,12 @@ export const MODELS: CuratedModel[] = [
     hosting: 'Self-host (consumer/unified memory)',
     modality: 'text',
     provenance: { weights: 'curated', context: 'n/a', pricing: 'n/a', note: 'Curated atlas baseline; live snapshot fields override when matched.' },
+    derivation: {
+      kind: 'original',
+      baseModel: 'Internal 384E teacher (prune & heal)',
+      baseMaker: 'Thinking Machines Lab',
+      note: 'First-party Thinking Machines architecture (not Llama/Qwen-derived), pruned from 384 to 128 experts and healed via distillation from a larger internal teacher model.',
+    },
   },
   {
     id: 'kimi-k3',
@@ -723,6 +767,10 @@ export const MODELS: CuratedModel[] = [
     hosting: 'Hosted API + downloadable open weights (multi-node)',
     modality: 'text',
     provenance: { weights: 'curated', context: 'n/a', pricing: 'n/a', note: 'Curated atlas baseline; live snapshot fields override when matched.' },
+    derivation: {
+      kind: 'original',
+      note: 'First-party Moonshot AI architecture (KDA + Block AttnRes + Stable LatentMoE). Kimi K3.1 Pro / K3.2 Flash are same-maker post-train variants of this base.',
+    },
   },
   {
     id: 'glm-54',
@@ -774,6 +822,13 @@ export const MODELS: CuratedModel[] = [
     hosting: 'Self-host (high-RAM offload) or hosted API',
     modality: 'text',
     provenance: { weights: 'curated', context: 'n/a', pricing: 'n/a', note: 'Curated atlas baseline; live snapshot fields override when matched.' },
+    derivation: {
+      kind: 'same-maker-derived',
+      baseModel: 'GLM-5 base (28L core looped ×2)',
+      baseMaker: 'Z.ai (Zhipu)',
+      multiModelBundle: true,
+      note: 'Continued-training / looped adaptation of Z.ai’s own GLM-5 base (looping 28 layers ×2). Entry also notes sister model GLM-5.3-Flash (320B-A18B).',
+    },
   },
   {
     id: 'nemotron-3-ultra',
@@ -825,6 +880,11 @@ export const MODELS: CuratedModel[] = [
     hosting: 'Self-host (high-RAM) or hosted API',
     modality: 'text',
     provenance: { weights: 'curated', context: 'n/a', pricing: 'n/a', note: 'Curated atlas baseline; live snapshot fields override when matched.' },
+    derivation: {
+      kind: 'original',
+      multiModelBundle: true,
+      note: 'Nemotron 3 Ultra is an original first-party NVIDIA architecture (Mamba-2 + LatentMoE). This card also references MiniMax M3/M4, which are separate original models from MiniMax — NOT derived from NVIDIA. (By contrast, live Llama/DeepSeek-Nemotron repos are cross-maker derivatives.)',
+    },
   },
   {
     id: 'claude-sonnet-45',
@@ -877,6 +937,10 @@ export const MODELS: CuratedModel[] = [
       note: 'Weights/architecture undisclosed; context per published vendor docs; pricing is an illustrative estimate and may vary by tier/region.',
     },
     architectureType: 'other',
+    derivation: {
+      kind: 'unknown',
+      note: 'Closed proprietary Anthropic API model; base lineage and training recipe are undisclosed.',
+    },
   },
   {
     id: 'gpt-5',
@@ -929,6 +993,10 @@ export const MODELS: CuratedModel[] = [
       note: 'Parameter counts undisclosed; context/pricing are estimates from public vendor announcements and tier-dependent.',
     },
     architectureType: 'other',
+    derivation: {
+      kind: 'unknown',
+      note: 'Closed proprietary OpenAI API model; base lineage and training recipe are undisclosed.',
+    },
   },
   {
     id: 'gemini-25-pro',
@@ -981,6 +1049,10 @@ export const MODELS: CuratedModel[] = [
       note: 'Parameter counts undisclosed; 1M-token context is a vendor-published ceiling (tier/region dependent); pricing estimate only.',
     },
     architectureType: 'other',
+    derivation: {
+      kind: 'unknown',
+      note: 'Closed proprietary Google DeepMind API model; base lineage and training recipe are undisclosed.',
+    },
   },
   {
     id: 'grok-4',
@@ -1033,6 +1105,10 @@ export const MODELS: CuratedModel[] = [
       note: 'Parameter counts undisclosed; context and pricing are estimates from public announcements and may change.',
     },
     architectureType: 'other',
+    derivation: {
+      kind: 'unknown',
+      note: 'Closed proprietary xAI API model; base lineage and training recipe are undisclosed.',
+    },
   },
 ];
 

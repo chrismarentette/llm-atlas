@@ -54,6 +54,7 @@ interface NormalizedOpenRouterModel {
   isMoEHint: boolean;
   inferredParamsB: number | null;
   inferredActiveB: number | null;
+  baseModelHint?: string | null;
   url: string;
 }
 
@@ -74,6 +75,8 @@ interface NormalizedHFModel {
   isMoEHint: boolean;
   inferredParamsB: number | null;
   inferredActiveB: number | null;
+  baseModelId?: string | null;
+  baseModelRelation?: string | null;
   lastModified: string | null;
   url: string;
 }
@@ -327,6 +330,74 @@ function detectFormats(id: string, tags: string[], siblings?: Array<{ rfilename?
   return Array.from(set);
 }
 
+const HF_BASE_RELATIONS = new Set(['finetune', 'quantized', 'merge', 'adapter']);
+
+function extractHfBaseModel(
+  item: Record<string, unknown>,
+  tags: string[],
+  selfId: string
+): { baseModelId: string | null; baseModelRelation: string | null } {
+  const selfLower = selfId.toLowerCase();
+  const candidates: Array<{ id: string; rel: string | null }> = [];
+
+  // 1. Prefer explicit relation tags like base_model:finetune:Qwen/Qwen3.8-27B
+  for (const tag of tags) {
+    if (!tag.toLowerCase().startsWith('base_model:')) continue;
+    const rest = tag.slice('base_model:'.length).trim();
+    if (!rest) continue;
+    const colonIdx = rest.indexOf(':');
+    if (colonIdx > 0) {
+      const maybeRel = rest.slice(0, colonIdx).toLowerCase();
+      const target = rest.slice(colonIdx + 1).trim();
+      if (HF_BASE_RELATIONS.has(maybeRel) && target) {
+        candidates.push({ id: target, rel: maybeRel });
+        continue;
+      }
+    }
+    candidates.push({ id: rest, rel: null });
+  }
+
+  // 2. Fallback to cardData.base_model (string or string[])
+  const cardData = item.cardData && typeof item.cardData === 'object' ? (item.cardData as Record<string, unknown>) : null;
+  const rawBase = cardData?.base_model;
+  const rawList = Array.isArray(rawBase) ? rawBase : typeof rawBase === 'string' ? [rawBase] : [];
+  for (const entry of rawList) {
+    if (typeof entry === 'string' && entry.trim()) {
+      candidates.push({ id: entry.trim(), rel: null });
+    }
+  }
+
+  // Pick first valid non-self upstream repo, preferring entries that carry an explicit relation
+  const filtered = candidates.filter((c) => c.id.length >= 3 && c.id.length <= 120 && c.id.toLowerCase() !== selfLower);
+  const withRel = filtered.find((c) => c.rel !== null);
+  const chosen = withRel ?? filtered[0];
+  if (!chosen) return { baseModelId: null, baseModelRelation: null };
+  return { baseModelId: chosen.id, baseModelRelation: chosen.rel };
+}
+
+function extractOpenRouterBaseModelHint(rawDesc: unknown): string | null {
+  if (typeof rawDesc !== 'string' || !rawDesc.trim()) return null;
+  const desc = rawDesc.replace(/\s+/g, ' ').trim().slice(0, 1200);
+  const m = desc.match(
+    /\b(?:fine[-\s]?tuned?|finetuned?|derived|distilled|built|adapted|merged|post[-\s]?trained|continued[-\s]?trained|quantized|abliterated|based)\s+(?:from|on(?:\s+top\s+of)?|off(?:\s+of)?|upon)\s+([A-Za-z0-9][A-Za-z0-9._/\-\s]{1,56}?)(?:[.,;:!?()]|\s+(?:using|with|for|to|by|and|that|which|in|as|via|from|at|into|delivering|designed|optimized|featuring|offering)\b|$)/i
+  );
+  if (!m) return null;
+  const phrase = m[1].trim().replace(/\s+/g, ' ');
+  // Guard against generic filler like "based on a transformer" or "based on user feedback"
+  if (
+    phrase.length < 3 ||
+    /^(?:a|an|the|our|their|its|this|these|open|public|feedback|user|human|synthetic|reinforcement|rl|sft|moe|transformer|hybrid)\b/i.test(
+      phrase
+    )
+  ) {
+    return null;
+  }
+  if (!/(?:\d|qwen|llama|deepseek|gemma|mistral|mixtral|glm|kimi|phi|nemotron|minimax|hunyuan|hy4|granite|command|jamba|mamba|yi)/i.test(phrase)) {
+    return null;
+  }
+  return phrase.slice(0, 80);
+}
+
 function parsePricePerM(raw: unknown): number | null {
   if (typeof raw !== 'string' && typeof raw !== 'number') return null;
   const num = Number(raw);
@@ -413,6 +484,7 @@ async function fetchOpenRouterModels(): Promise<NormalizedOpenRouterModel[]> {
       isMoEHint: isMoERepository(`${id} ${name}`),
       inferredParamsB: totalB,
       inferredActiveB: activeB,
+      baseModelHint: extractOpenRouterBaseModelHint(item.description),
       url: safeHttpsUrl(`https://openrouter.ai/${encodeURIComponent(id).replace(/%2F/g, '/')}`),
     });
   }
@@ -463,6 +535,8 @@ function normalizeHFList(rawItems: unknown): NormalizedHFModel[] {
     const trendingScore =
       typeof item.trendingScore === 'number' && Number.isFinite(item.trendingScore) ? item.trendingScore : 0;
 
+    const { baseModelId, baseModelRelation } = extractHfBaseModel(item, tags, id);
+
     results.push({
       id,
       author,
@@ -480,6 +554,8 @@ function normalizeHFList(rawItems: unknown): NormalizedHFModel[] {
       isMoEHint: isMoERepository(id, tags),
       inferredParamsB,
       inferredActiveB,
+      baseModelId,
+      baseModelRelation,
       lastModified: typeof item.lastModified === 'string' ? item.lastModified : null,
       url: safeHttpsUrl(`https://huggingface.co/${id.split('/').map(encodeURIComponent).join('/')}`),
     });
@@ -517,6 +593,8 @@ async function fetchHuggingFaceModels(): Promise<NormalizedHFModel[]> {
             formats: mergedFormats,
             inferredParamsB: existing.inferredParamsB ?? model.inferredParamsB,
             inferredActiveB: existing.inferredActiveB ?? model.inferredActiveB,
+            baseModelId: existing.baseModelId ?? model.baseModelId ?? null,
+            baseModelRelation: existing.baseModelRelation ?? model.baseModelRelation ?? null,
           });
         }
       }
