@@ -7,7 +7,10 @@ on:
     branches: ['main']
     paths:
       - 'data/engines.json'
+      - 'data/veracity.json'
       - 'scripts/validate-engines.mjs'
+      - 'scripts/veracity-spotcheck.mjs'
+      - 'tests/**'
       - 'src/**'
       - 'index.html'
       - 'package.json'
@@ -39,6 +42,12 @@ jobs:
 
       - name: Validate data/engines.json schema
         run: node scripts/validate-engines.mjs
+
+      - name: Veracity metadata check (offline, read-only)
+        run: npm run veracity:check
+
+      - name: Veracity spot-check tests
+        run: npm run test:veracity
 
       - name: TypeScript check
         run: npm run lint

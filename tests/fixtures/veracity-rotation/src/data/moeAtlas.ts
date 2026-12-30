@@ -1,0 +1,66 @@
+// Minimal fixture subset for the deterministic rotation parser.
+// @ts-nocheck
+export const MODELS: CuratedModel[] = [
+  {
+    id: 'm-theta',
+    name: 'Fixture Theta Mini',
+    shortName: 'Fixture Theta',
+    org: 'Fixture Org',
+    family: 'qwen',
+    familyLabel: 'Qwen',
+    weightClass: 'compact',
+    totalB: 35,
+    backboneB: 35,
+    activeB: 3,
+    totalDisplay: '35B',
+    activeDisplay: '3B',
+    sparsityPct: 8.6,
+    engramB: 0,
+    looped: false,
+    localFit: true,
+    kvTier: 'standard',
+    hasDrafter: false,
+    matchKeywords: ['fixture-theta'],
+    summary:
+      'Fixture curated model used to test rotation parsing.',
+    extras: {
+      memory: 'None',
+      kv: 'Standard',
+      drafter: 'None',
+      quantOpt: 'BF16',
+    },
+    nativeFormat: 'BF16',
+  },
+  {
+    id: 'm-eta',
+    name: 'Fixture Eta Flash',
+    shortName: 'Fixture Eta',
+    org: 'Fixture Lab',
+    family: 'deepseek',
+    familyLabel: 'DeepSeek',
+    weightClass: 'mid-flash',
+    totalB: 120,
+    backboneB: 120,
+    activeB: 6,
+    totalDisplay: '120B',
+    activeDisplay: '6B',
+    sparsityPct: 5.0,
+    engramB: 0,
+    looped: false,
+    localFit: true,
+    kvTier: 'hybrid-linear',
+    hasDrafter: true,
+    matchKeywords: ['fixture-eta'],
+    summary:
+      'Second fixture curated model used to test deterministic ordering.',
+    extras: {
+      memory: 'None',
+      kv: 'Hybrid',
+      drafter: 'MTP',
+      quantOpt: 'FP8',
+    },
+    nativeFormat: 'FP8',
+  },
+];
+
+export const MAP_FILTERS = [];

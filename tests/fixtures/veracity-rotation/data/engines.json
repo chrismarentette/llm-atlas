@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "name": "Fixture Engine Registry",
+  "license": "MIT",
+  "lastAudited": "2026-12-20",
+  "engines": [
+    {
+      "id": "alpha",
+      "name": "Alpha Runtime",
+      "repo": "example/alpha",
+      "repoUrl": "https://github.com/example/alpha",
+      "category": "universal",
+      "status": ["VERIFIED"],
+      "license": "MIT",
+      "summary": "Fixture engine with a linked public repository.",
+      "backends": ["cuda", "cpu"],
+      "formats": ["GGUF"],
+      "defaultMultiplier": 1,
+      "supportsSpeculative": false,
+      "supportsOffload": true,
+      "modelAffinity": ["Universal"]
+    },
+    {
+      "id": "bravo",
+      "name": "Bravo Engine",
+      "repo": "example/bravo",
+      "repoUrl": "https://github.com/example/bravo",
+      "category": "llama-fork",
+      "status": ["UNVERIFIED"],
+      "license": "Apache-2.0",
+      "summary": "Fixture fork engine with a linked public repository.",
+      "backends": ["rocm", "cpu"],
+      "formats": ["GGUF"],
+      "defaultMultiplier": 1.1,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": ["Qwen"]
+    },
+    {
+      "id": "charlie",
+      "name": "Charlie Offline",
+      "repo": "local/charlie",
+      "category": "rust-native",
+      "status": ["QUIET"],
+      "license": "MIT",
+      "summary": "Fixture engine without a public repo URL.",
+      "backends": ["cpu"],
+      "formats": ["GGUF"],
+      "defaultMultiplier": 0.9,
+      "supportsSpeculative": false,
+      "supportsOffload": false,
+      "modelAffinity": ["Universal"]
+    },
+    {
+      "id": "delta",
+      "name": "Delta Edge",
+      "repo": "example/delta",
+      "repoUrl": "https://codeberg.org/example/delta",
+      "category": "vendor-edge",
+      "status": ["VERIFIED", "MAINTENANCE"],
+      "license": "AGPL-3.0",
+      "summary": "Fixture edge engine with a linked public repository.",
+      "backends": ["metal", "cpu"],
+      "formats": ["MLX"],
+      "defaultMultiplier": 0.95,
+      "supportsSpeculative": true,
+      "supportsOffload": true,
+      "modelAffinity": ["Mistral"]
+    }
+  ]
+}

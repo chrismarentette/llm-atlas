@@ -1,0 +1,7 @@
+{
+  "lastCheckedAt": "2026-12-01T00:00:00.000Z",
+  "checkedBy": "fixture maintainer",
+  "method": "legacy manual spot-check",
+  "scope": "legacy schema without rotation or history fields",
+  "notes": "Used to verify backward compatibility of the veracity metadata schema."
+}
