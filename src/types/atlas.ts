@@ -4,7 +4,11 @@ export type FamilyKey =
   | 'mistral'
   | 'tencent'
   | 'inkling'
-  | 'amber';
+  | 'amber'
+  | 'anthropic'
+  | 'openai'
+  | 'google'
+  | 'xai';
 
 export type WeightClassId =
   | 'compact'
@@ -13,6 +17,36 @@ export type WeightClassId =
   | 'frontier';
 
 export type ModelOpenness = 'open-weight' | 'open-source' | 'closed-api';
+
+/**
+ * Orthogonal access axis:
+ * - local-open: self-hostable open weights (runs locally / on your own hardware)
+ * - api-open: open-weight model primarily consumed via hosted APIs (also self-hostable in principle)
+ * - closed-api: proprietary cloud API only; weights are not published
+ */
+export type ModelAccess = 'local-open' | 'api-open' | 'closed-api';
+
+export type ModelModality = 'text' | 'multimodal';
+
+/** Field-level provenance / veracity marker for a curated or unified worksheet row. */
+export type ProvenanceKind =
+  | 'curated'
+  | 'live'
+  | 'disclosed'
+  | 'estimate'
+  | 'unknown'
+  | 'n/a';
+
+export interface ModelProvenance {
+  /** Parameter/architecture weight facts. */
+  weights: ProvenanceKind;
+  /** Context-window fact. */
+  context: ProvenanceKind;
+  /** Pricing fact. */
+  pricing: ProvenanceKind;
+  /** Optional human-readable caveat about estimates/unknowns. */
+  note?: string;
+}
 
 export type ArchitectureType =
   | 'moe'
@@ -60,7 +94,7 @@ export type BuiltinHardwareId =
 
 export type HardwareId = BuiltinHardwareId | (string & {});
 
-export type AtlasTab = 'map' | 'compare' | 'matrix' | 'qwen' | 'top' | 'engines';
+export type AtlasTab = 'catalog' | 'map' | 'compare' | 'matrix' | 'qwen' | 'top' | 'engines';
 
 export type EngineCategory =
   | 'datacenter'
@@ -178,7 +212,22 @@ export interface CuratedModel {
   tech: Record<TechniqueId, 0 | 1 | 2>;
   techNotes: Partial<Record<TechniqueId, string>>;
   nativeFormat: string;
+  /** Legacy weights-openness axis; kept for backwards compatibility with existing tabs. */
   openness?: ModelOpenness;
+  /** Orthogonal access axis (local-open / api-open / closed-api). */
+  access?: ModelAccess;
+  /** License note for the weights or API terms. */
+  license?: string;
+  /** Organization that publishes/serves the model (defaults to org). */
+  provider?: string;
+  /** Where it can be hosted/run (self-host, vendor API, clouds). */
+  hosting?: string;
+  /** Primary interaction modality (text vs multimodal). */
+  modality?: ModelModality;
+  /** Optional reference context window for curated entries not matched live. */
+  contextLength?: number;
+  /** Field-level veracity/provenance markers. */
+  provenance?: ModelProvenance;
   architectureType?: ArchitectureType;
   isUserAdded?: boolean;
 }
@@ -389,6 +438,13 @@ export interface UnifiedModelRow {
   formats: string[];
   license: string | null;
   curatedId: string | null;
+  /** Orthogonal access axis propagated from curated metadata or inferred from live source. */
+  access: ModelAccess;
+  licenseNote: string | null;
+  provider: string | null;
+  hosting: string | null;
+  modality: ModelModality;
+  provenance: ModelProvenance;
   openrouterUrl: string | null;
   huggingfaceUrl: string | null;
   openrouterId: string | null;

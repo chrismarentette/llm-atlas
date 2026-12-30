@@ -9,6 +9,18 @@ The page shows two separate timestamps:
 
 Users who want brand-new data between weekly refreshes can run the full live version locally (`npm install && npm run dev`) or build their own copy; the static site keeps the curated baseline as a fallback if the snapshot is unavailable.
 
+## Unified access metadata & provenance markers
+
+Curated entries carry an orthogonal `access` axis alongside the legacy `openness` field:
+
+- **`local-open`** — open weights that are self-hostable on local/unified hardware.
+- **`api-open`** — open-weight models primarily consumed via hosted APIs (still downloadable).
+- **`closed-api`** — proprietary cloud APIs with undisclosed or unreleased weights.
+
+Curated entries also record optional `license`, `provider`, `hosting`, `modality`, `contextLength`, and field-level `provenance` (`weights` / `context` / `pricing`) using the markers **curated**, **live**, **disclosed**, **estimate**, **unknown**, and **n/a**. The Master View and Top Lists merge curated rows with live OpenRouter/Hugging Face snapshot rows through the shared `buildUnifiedCatalog` builder, so provenance is visible per row rather than hidden in separate tabs.
+
+Closed/cloud reference entries (Claude, GPT, Gemini, Grok families) are intentionally conservative: undisclosed parameter counts stay `unknown` (displayed as "Undisclosed"), context and pricing are marked `estimate` or `disclosed` based on public vendor announcements, and the note explains what must be re-verified. Do not replace an `unknown`/`estimate` marker with invented specs — update the vendor source and provenance together.
+
 ## Local veracity spot-check process (run before data edits/releases and periodically)
 
 1. Run the automated checks:
