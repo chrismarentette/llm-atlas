@@ -14,6 +14,19 @@ We use plain three-number versioning (`MAJOR.MINOR.PATCH`) so updates stay predi
 
 ---
 
+## [1.3.0] — 2026-12-30
+
+UX, navigation, flow diagrams & monochrome iconography.
+
+### Highlights
+- Added fuzzy/exclusion search with dotless version matching (e.g. `deepseek 41` -> DeepSeek-V4.1), `#hash` deep-linking, and a Quick Jump palette (`Cmd-K` / `/`).
+- Added sortable column headers across Master View, Top Lists, Weight-Class Groups, and Engines, with consistent sort-indicator labels in Master View.
+- Replaced the inline Architecture Map help box with a portaled "New here?" header dialog below the sticky header; fixed light/dark modal and drawer backdrops; top-aligned the Architecture Map scatter plot.
+- Moved Compare's review date, Restore defaults, and Save current pair actions into the top toolbar row; added a dismissible plain-English Welcome & Section Guide with clickable links.
+- Added plain-English glossary hints for Key Divergences & Peer Parity, Weight Class, Origin & Derivative Check, Provenance, Blended $/1M Price, and Engine Index Multiplier.
+- Added conceptual Token Flow diagrams in Architecture Map and side-by-side in Compare highlighting stage differences (input/offload, attention/KV, dense vs. expert routing, looped depth, drafting).
+- Added restrained monochrome lucide-react icons for navigation tabs, access badges, origin/derivation badges, and flow stages.
+
 ## [1.2.0] — 2026-12-30
 
 Model origin and derivation tracking.
