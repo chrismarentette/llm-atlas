@@ -423,6 +423,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
   const [newPresetTag, setNewPresetTag] = useState<string>('');
   const [presetError, setPresetError] = useState<string | null>(null);
   const divergencesOpen = useSectionOpen('compare-divergences');
+  const flowOpen = useSectionOpen('compare-flow');
 
   const modelA = useMemo(
     () => curatedModels.find((m) => m.id === modelAId) ?? curatedModels[0] ?? null,
@@ -849,7 +850,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
 
           {/* Parity & Key Divergences Strip */}
           <div className="bg-surface border border-border-hairline rounded-xl p-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-border-hairline mb-4">
+            <div className={`flex flex-wrap items-baseline justify-between gap-2 ${divergencesOpen ? 'pb-3 border-b border-border-hairline mb-4' : ''}`}>
               <h2 className="font-serif text-lg font-medium text-ink inline-flex items-center gap-1.5">
                 Key Divergences &amp; Peer Parity
                 <Hint termKey="peer-parity" />
@@ -862,12 +863,13 @@ export const CompareView: React.FC<CompareViewProps> = ({
               <CollapseButton id="compare-divergences" label="key divergences" />
               </div>
             </div>
+            {divergencesOpen && (
+            <>
             <WhyCompared className="mb-4">
               {sameWeightClass
                 ? `${modelA.shortName} and ${modelB.shortName} share a weight class, so differences come from architecture and memory strategy rather than raw size.`
                 : `${modelA.shortName} and ${modelB.shortName} are in different weight classes — treat this as a scale/strategy contrast, not an apples-to-apples peer comparison.`}
             </WhyCompared>
-            {divergencesOpen && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 text-xs">
               <div>
                 <div className="text-ink-muted inline-flex items-center gap-1">Active compute delta <Hint termKey="active-params" /></div>
@@ -910,6 +912,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
                 <div className="text-ink-secondary mt-0.5">tok/s proxy on {hw.shortLabel}</div>
               </div>
             </div>
+            </>
             )}
           </div>
 
@@ -929,8 +932,8 @@ export const CompareView: React.FC<CompareViewProps> = ({
               drafter: flowA.hasDrafter !== flowB.hasDrafter,
             };
             return (
-              <div className="bg-surface border border-border-hairline rounded-xl p-5 space-y-3.5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2.5 border-b border-border-hairline">
+              <div className={`bg-surface border border-border-hairline rounded-xl p-5 ${flowOpen ? 'space-y-3.5' : ''}`}>
+                <div className={`flex flex-wrap items-baseline justify-between gap-2 ${flowOpen ? 'pb-2.5 border-b border-border-hairline' : ''}`}>
                   <div>
                     <h2 className="font-serif text-lg font-medium text-ink inline-flex items-center gap-1.5">
                       Conceptual Token Flow
@@ -996,7 +999,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
             const wcReviewedLabel = formatReviewedDate(wc.reviewedAt);
             return (
               <section key={wc.id} className="bg-surface border border-border-hairline rounded-xl overflow-hidden">
-                <div className="p-5 border-b border-border-hairline flex flex-wrap items-start justify-between gap-4">
+                <div className="p-5 border-b border-border-hairline/70 last:border-b-0 flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="text-xs font-mono text-ink-muted">{wc.range}</div>
                     <h2 className="font-serif text-xl font-medium text-ink mt-0.5 inline-flex items-center gap-1.5">
@@ -1024,10 +1027,6 @@ export const CompareView: React.FC<CompareViewProps> = ({
                           : ''}
                       </p>
                     )}
-                    <WhyCompared className="mt-2 max-w-2xl">
-                      Models grouped here sit in the same total-parameter class, so comparing them shows how different
-                      teams trade off active compute, memory offload, and attention design at a similar footprint.
-                    </WhyCompared>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <button

@@ -284,7 +284,7 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Scatter Plot Figure Plate */}
         <figure className="lg:col-span-8 bg-surface border border-border-hairline rounded-xl p-5 flex flex-col justify-start">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+          <div className={`flex flex-wrap items-baseline justify-between gap-2 ${figureOpen ? 'mb-3' : ''}`}>
             <div>
               <h2 className="font-serif text-lg sm:text-xl font-medium text-ink tracking-tight">
                 {scaleMode === 'total'
@@ -648,13 +648,15 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
           </div>
           ) : null}
 
-          <figcaption className="mt-3 pt-3 border-t border-border-hairline text-xs text-ink-muted leading-relaxed">
-            <em>Reading the plot:</em> Nodes lower and further right{' '}
-            <GlossaryTrigger termKey="sparsity">activate fewer parameters</GlossaryTrigger> relative to total
-            capacity. Toggle <strong className="font-medium text-ink-secondary">GPU Backbone Only</strong> to shift
-            offloaded-memory models (DeepSeek-V4.1-Flash, Tencent Hy4 Flash, Qwen3.8-Flash-Next, Qwen4) to their true
-            HBM-resident footprint.
-          </figcaption>
+          {figureOpen && (
+            <figcaption className="mt-3 pt-3 border-t border-border-hairline text-xs text-ink-muted leading-relaxed">
+              <em>Reading the plot:</em> Nodes lower and further right{' '}
+              <GlossaryTrigger termKey="sparsity">activate fewer parameters</GlossaryTrigger> relative to total
+              capacity. Toggle <strong className="font-medium text-ink-secondary">GPU Backbone Only</strong> to shift
+              offloaded-memory models (DeepSeek-V4.1-Flash, Tencent Hy4 Flash, Qwen3.8-Flash-Next, Qwen4) to their true
+              HBM-resident footprint.
+            </figcaption>
+          )}
         </figure>
 
         {/* Editorial Accession Inspector Sidebar */}
@@ -672,40 +674,44 @@ export const SparsityMap: React.FC<SparsityMapProps> = ({
               <h3 className="font-serif text-2xl font-medium text-ink tracking-tight leading-tight">
                 {selectedModel.name}
               </h3>
-              <p className="text-sm text-ink-secondary leading-relaxed mt-2.5">
-                {selectedModel.summary}
-              </p>
-              <p className="text-xs text-ink font-medium leading-relaxed mt-2 bg-lapis-soft/50 border border-lapis/15 rounded-lg px-3 py-2">
-                {getModelOneLiner(selectedModel)}
-              </p>
-              <div className="flex flex-wrap gap-1.5 mt-2.5">
-                {getModelBadges(selectedModel).map((badge) => (
-                  <span
-                    key={badge.label}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-medium ${BADGE_TONES[badge.tone]}`}
-                  >
-                    {badge.term ? (
-                      <GlossaryTrigger termKey={badge.term}>{badge.label}</GlossaryTrigger>
-                    ) : (
-                      badge.label
-                    )}
-                  </span>
-                ))}
-              </div>
-              {(() => {
-                const deriv = getModelDerivation(selectedModel);
-                if (!needsOriginCallout(deriv)) return null;
-                return (
-                  <div className={`mt-2.5 rounded-lg border px-3 py-2 text-[11px] space-y-1 ${ORIGIN_BADGE_STYLES[deriv.kind]}`}>
-                    <div className="font-semibold">
-                      {ORIGIN_LABELS[deriv.kind]}
-                      {deriv.baseModel ? ` — Base: ${deriv.baseModel}` : ''}
-                      {deriv.baseMaker ? ` (${deriv.baseMaker})` : ''}
-                    </div>
-                    {deriv.note && <div className="opacity-90 leading-relaxed">{deriv.note}</div>}
+              {inspectorOpen && (
+                <>
+                  <p className="text-sm text-ink-secondary leading-relaxed mt-2.5">
+                    {selectedModel.summary}
+                  </p>
+                  <p className="text-xs text-ink font-medium leading-relaxed mt-2 bg-lapis-soft/50 border border-lapis/15 rounded-lg px-3 py-2">
+                    {getModelOneLiner(selectedModel)}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 mt-2.5">
+                    {getModelBadges(selectedModel).map((badge) => (
+                      <span
+                        key={badge.label}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-medium ${BADGE_TONES[badge.tone]}`}
+                      >
+                        {badge.term ? (
+                          <GlossaryTrigger termKey={badge.term}>{badge.label}</GlossaryTrigger>
+                        ) : (
+                          badge.label
+                        )}
+                      </span>
+                    ))}
                   </div>
-                );
-              })()}
+                  {(() => {
+                    const deriv = getModelDerivation(selectedModel);
+                    if (!needsOriginCallout(deriv)) return null;
+                    return (
+                      <div className={`mt-2.5 rounded-lg border px-3 py-2 text-[11px] space-y-1 ${ORIGIN_BADGE_STYLES[deriv.kind]}`}>
+                        <div className="font-semibold">
+                          {ORIGIN_LABELS[deriv.kind]}
+                          {deriv.baseModel ? ` — Base: ${deriv.baseModel}` : ''}
+                          {deriv.baseMaker ? ` (${deriv.baseMaker})` : ''}
+                        </div>
+                        {deriv.note && <div className="opacity-90 leading-relaxed">{deriv.note}</div>}
+                      </div>
+                    );
+                  })()}
+                </>
+              )}
             </div>
 
             {inspectorOpen && (

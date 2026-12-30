@@ -558,8 +558,8 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
       )}
 
       {/* Global Quantization, Hardware & Engine Estimator Bar */}
-      <div className="bg-surface border border-border-hairline rounded-xl p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border-hairline">
+      <div className={`bg-surface border border-border-hairline rounded-xl p-4 sm:p-5 ${workbenchOpen ? 'space-y-4' : ''}`}>
+        <div className={`flex flex-wrap items-center justify-between gap-2 ${workbenchOpen ? 'pb-3 border-b border-border-hairline' : ''}`}>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="text-ink-muted">Saved rigs: <Hint termKey="local-fit" /></span>
             {hardwarePresets.length === 0 ? (
@@ -761,7 +761,19 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
           </figcaption>
         </figure>
       </div>
-      ) : null}
+      ) : (
+        <div className="bg-surface border border-border-hairline rounded-xl px-5 py-3 flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-2 min-w-0">
+            <h3 className="font-serif text-base font-medium text-ink">
+              Model Family Distribution &amp; Weight Formats
+            </h3>
+            <span className="font-mono text-[11px] text-ink-muted">
+              {liveData?.sources.huggingface.ok ? 'HF downloads & repo formats' : 'Curated catalog counts'}
+            </span>
+          </div>
+          <CollapseButton id="live-charts" label="overview charts" />
+        </div>
+      )}
 
       {/* Lens Switcher + Search/Source Filters */}
       <div className="bg-surface border border-border-hairline rounded-xl p-4 space-y-3">
@@ -814,31 +826,35 @@ export const LiveTopLists: React.FC<LiveTopListsProps> = ({
           </div>
         </div>
 
-        <SmartSearchBar
-          value={searchQuery}
-          onChange={setSearchQuery}
-          ariaLabel="Search live top lists with fuzzy and exclusion operators"
-          placeholder="Fuzzy search or reject: e.g. orntih, -closed, -quant, origin:derived, format:gguf…"
-          quickChips={[
-            { label: '-closed', token: '-closed', tone: 'exclude' },
-            { label: '-quant', token: '-quant', tone: 'exclude' },
-            { label: 'origin:derived', token: 'origin:derived', tone: 'include' },
-            { label: 'fit:local', token: 'fit:local', tone: 'include' },
-            { label: 'format:gguf', token: 'format:gguf', tone: 'include' },
-          ]}
-          syntaxExamples={[
-            'deepsek (fuzzy)',
-            'origin:derived -quant',
-            'fit:local format:gguf',
-            'qwen OR mistral',
-            'base:qwen3.8-27b',
-          ]}
-        />
-        <WhyCompared>
-          Lenses re-rank the same live + curated catalog by a single concern — sparse architecture, popularity, price,
-          context length, or local fit — so pick the lens that matches your decision. The selected quant/hardware
-          settings apply to every VRAM and tok/s estimate.
-        </WhyCompared>
+        {tableOpen && (
+          <>
+            <SmartSearchBar
+              value={searchQuery}
+              onChange={setSearchQuery}
+              ariaLabel="Search live top lists with fuzzy and exclusion operators"
+              placeholder="Fuzzy search or reject: e.g. orntih, -closed, -quant, origin:derived, format:gguf…"
+              quickChips={[
+                { label: '-closed', token: '-closed', tone: 'exclude' },
+                { label: '-quant', token: '-quant', tone: 'exclude' },
+                { label: 'origin:derived', token: 'origin:derived', tone: 'include' },
+                { label: 'fit:local', token: 'fit:local', tone: 'include' },
+                { label: 'format:gguf', token: 'format:gguf', tone: 'include' },
+              ]}
+              syntaxExamples={[
+                'deepsek (fuzzy)',
+                'origin:derived -quant',
+                'fit:local format:gguf',
+                'qwen OR mistral',
+                'base:qwen3.8-27b',
+              ]}
+            />
+            <WhyCompared>
+              Lenses re-rank the same live + curated catalog by a single concern — sparse architecture, popularity, price,
+              context length, or local fit — so pick the lens that matches your decision. The selected quant/hardware
+              settings apply to every VRAM and tok/s estimate.
+            </WhyCompared>
+          </>
+        )}
       </div>
 
       {/* Main Comparative Table or Family Summary Table */}

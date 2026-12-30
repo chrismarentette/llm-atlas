@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, Copy, Download, ExternalLink, Plus, RotateCcw, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, Copy, Download, ExternalLink, Pencil, Plus, RotateCcw, Table2, Upload, X } from 'lucide-react';
 import {
   ACTIVE_ENGINES,
   ENGINE_CATALOG,
@@ -8,6 +8,9 @@ import {
   getEngineById,
   HARDWARE_INDEX,
 } from '../data/enginesAndHardware';
+import type { GpuSpecEntry } from '../data/hardwareSpecs';
+import { HardwarePresetForm, HardwareSpecLookupTable } from './HardwarePresetBuilder';
+import { getEngineCompatibility, pickBestCompatibleEngine } from '../utils/compatibility';
 import { CONTEXT_OPTIONS, KV_QUANT_PRESETS, MODELS, QUANT_PRESETS } from '../data/moeAtlas';
 import { IS_STATIC_BUILD } from '../utils/runtime';
 import type {
@@ -70,6 +73,8 @@ interface EnginesAndHardwareProps {
   activeHardwarePresetId: string | null;
   customHardwareProfiles: HardwareTarget[];
   onSaveHardwarePreset: (preset: Omit<HardwarePreset, 'id'>) => void;
+  onUpdateHardwarePreset?: (presetId: string, preset: Omit<HardwarePreset, 'id'>) => void;
+  onRestoreDefaultHardwarePresets?: () => void;
   onApplyHardwarePreset: (preset: HardwarePreset) => void;
   onDeleteHardwarePreset: (presetId: string) => void;
   kvQuantId?: KvQuantId;
@@ -111,6 +116,8 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
   activeHardwarePresetId,
   customHardwareProfiles,
   onSaveHardwarePreset,
+  onUpdateHardwarePreset,
+  onRestoreDefaultHardwarePresets,
   onApplyHardwarePreset,
   onDeleteHardwarePreset,
   kvQuantId = 'q8_0',
@@ -123,6 +130,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
   const [calcModelId, setCalcModelId] = useState<string>('qwen38-flash-next');
   const [categoryFilter, setCategoryFilter] = useState<EngineCategory | 'all'>('all');
   const [showLegacy, setShowLegacy] = useState<boolean>(false);
+  const [onlyCompatible, setOnlyCompatible] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [engineSortKey, setEngineSortKey] = useState<'default' | 'name' | 'status' | 'repos' | 'mult'>('default');
   const [engineSortDir, setEngineSortDir] = useState<'asc' | 'desc'>('asc');
@@ -264,17 +272,10 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
   }, []);
 
   // Personal hardware preset builder state
-  const [presetFormMode, setPresetFormMode] = useState<'closed' | 'snapshot' | 'custom'>('closed');
-  const [presetName, setPresetName] = useState<string>('');
-  const [presetError, setPresetError] = useState<string | null>(null);
-  const [customTier, setCustomTier] = useState<HardwareTarget['tier']>('consumer-gpu');
-  const [customUnified, setCustomUnified] = useState<boolean>(false);
-  const [customVramGb, setCustomVramGb] = useState<number>(48);
-  const [customHostRamGb, setCustomHostRamGb] = useState<number>(128);
-  const [customBwGbps, setCustomBwGbps] = useState<number>(1008);
-  const [customHostBwGbps, setCustomHostBwGbps] = useState<number>(80);
-  const [customBaseUtil, setCustomBaseUtil] = useState<number>(0.62);
-  const [customBackend, setCustomBackend] = useState<BackendTag>('cuda');
+  const [presetFormMode, setPresetFormMode] = useState<'closed' | 'snapshot' | 'custom' | 'edit'>('closed');
+  const [editingPreset, setEditingPreset] = useState<HardwarePreset | null>(null);
+  const [pickedGpuSpec, setPickedGpuSpec] = useState<GpuSpecEntry | null>(null);
+  const [showSpecTable, setShowSpecTable] = useState<boolean>(false);
 
   const allHardwareProfiles = useMemo(
     () => [...customHardwareProfiles, ...HARDWARE_INDEX],
@@ -338,80 +339,21 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
   const hasCustomCalibration =
     Object.keys(customEngineMultipliers).length > 0 || Object.keys(customHwUtil).length > 0;
 
-  const openPresetForm = (mode: 'closed' | 'snapshot' | 'custom') => {
-    setPresetError(null);
+  const openPresetForm = (mode: 'closed' | 'snapshot' | 'custom' | 'edit', preset?: HardwarePreset, spec?: GpuSpecEntry) => {
     setPresetFormMode(mode);
-    if (mode === 'snapshot') {
-      setPresetName(`${selectedHw.shortLabel} · ${selectedEngine.name}`);
-    } else if (mode === 'custom') {
-      setPresetName('');
-    }
+    setEditingPreset(mode === 'edit' && preset ? preset : null);
+    setPickedGpuSpec(spec ?? null);
   };
 
-  const handleSubmitPreset = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanName = presetName.trim();
-    if (!cleanName) {
-      setPresetError('Enter a name for this hardware preset.');
-      return;
+  const handleSaveFromBuilder = (preset: Omit<HardwarePreset, 'id'>, editPresetId?: string) => {
+    if (editPresetId && onUpdateHardwarePreset) {
+      onUpdateHardwarePreset(editPresetId, preset);
+    } else {
+      onSaveHardwarePreset(preset);
     }
-
-    if (presetFormMode === 'snapshot') {
-      onSaveHardwarePreset({
-        name: cleanName,
-        hardwareId,
-        customHardware: selectedHw.isCustom ? selectedHw : undefined,
-        engineId,
-        quantId,
-        contextLength,
-        enableSpeculative,
-        hwUtilOverride: customHwUtil[hardwareId],
-        engineMultOverride: customEngineMultipliers[engineId],
-      });
-    } else if (presetFormMode === 'custom') {
-      const safeVram = Math.max(4, Math.min(8192, Number(customVramGb) || 24));
-      const safeHostRam = customUnified
-        ? safeVram
-        : Math.max(8, Math.min(16384, Number(customHostRamGb) || 64));
-      const safeBw = Math.max(20, Math.min(100000, Number(customBwGbps) || 256));
-      const safeHostBw = customUnified
-        ? safeBw
-        : Math.max(10, Math.min(5000, Number(customHostBwGbps) || 64));
-      const safeUtil = Math.max(0.3, Math.min(0.9, Number(customBaseUtil) || 0.6));
-      const customId = `custom-hw-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      const shortLabel = cleanName.length > 18 ? `${cleanName.slice(0, 17)}…` : cleanName;
-
-      const customRig: HardwareTarget = {
-        id: customId,
-        label: `${cleanName} (${safeVram} GB${customUnified ? ' Unified' : ''})`,
-        shortLabel,
-        tier: customUnified ? 'unified' : customTier,
-        vramGb: safeVram,
-        hostRamGb: safeHostRam,
-        isUnified: customUnified,
-        bandwidthGbps: safeBw,
-        hostBandwidthGbps: safeHostBw,
-        baseUtilization: safeUtil,
-        backends: [customBackend, 'cpu'],
-        typicalUseCase: `Custom user rig saved locally (${safeVram} GB${customUnified ? ' unified' : ` + ${safeHostRam} GB DDR`}, ${safeBw} GB/s).`,
-        recommendedEngineIds: [engineId, 'llama-cpp'],
-        isCustom: true,
-      };
-
-      onSaveHardwarePreset({
-        name: cleanName,
-        hardwareId: customId,
-        customHardware: customRig,
-        engineId,
-        quantId,
-        contextLength,
-        enableSpeculative,
-      });
-    }
-
     setPresetFormMode('closed');
-    setPresetName('');
-    setPresetError(null);
+    setEditingPreset(null);
+    setPickedGpuSpec(null);
   };
 
   // Map live Hugging Face format counts for real community readiness signals
@@ -450,6 +392,9 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
       if (categoryFilter === 'all') {
         if (!showLegacy && e.category === 'legacy') continue;
       } else if (e.category !== categoryFilter) {
+        continue;
+      }
+      if (onlyCompatible && getEngineCompatibility(e, selectedHw).status !== 'compatible') {
         continue;
       }
       let score = 0;
@@ -515,7 +460,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
       });
     }
     return scored.map((s) => s.e);
-  }, [categoryFilter, showLegacy, hasSearchQuery, parsedQuery, engineSortKey, engineSortDir, formatCountMap, customEngineMultipliers]);
+  }, [categoryFilter, showLegacy, onlyCompatible, selectedHw, hasSearchQuery, parsedQuery, engineSortKey, engineSortDir, formatCountMap, customEngineMultipliers]);
 
   // Quick cross-hardware comparison table for the selected calculator model
   const hardwareComparisonRows = useMemo(
@@ -566,14 +511,39 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
       <section className="bg-surface border border-border-hairline rounded-xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="font-serif text-lg sm:text-xl font-medium text-ink tracking-tight">
+            <h2 className="font-serif text-lg sm:text-xl font-medium text-ink tracking-tight inline-flex items-center gap-1.5">
               My Hardware Presets
+              <Hint termKey="hardware-presets" />
             </h2>
-            <p className="text-xs text-ink-muted mt-0.5">
-              Save one or more personal rigs locally in this browser to switch fit and tok/s across every view.
+            <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">
+              Pre-loaded with common setups — click <strong className="text-ink-secondary">Use preset</strong> to update fit and tok/s across every view, or hit <strong className="text-ink-secondary">Edit</strong> to tune any card to match your exact GPU and RAM.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {onRestoreDefaultHardwarePresets && (
+              <button
+                type="button"
+                onClick={onRestoreDefaultHardwarePresets}
+                title="Restore the 6 starter hardware presets"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-canvas border border-border-hairline text-xs text-ink-secondary hover:text-ink transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                Restore defaults
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowSpecTable((v) => !v)}
+              aria-expanded={showSpecTable}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer whitespace-nowrap ${
+                showSpecTable
+                  ? 'bg-lapis-soft border-lapis/40 text-lapis font-medium'
+                  : 'bg-canvas border-border-hairline text-ink-secondary hover:text-ink'
+              }`}
+            >
+              <Table2 className="w-3.5 h-3.5" aria-hidden="true" />
+              {showSpecTable ? 'Hide spec table' : 'GPU & RAM specs'}
+            </button>
             {onExportWorkspace && (
               <button
                 type="button"
@@ -623,6 +593,25 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
           </div>
         </div>
 
+        {/* Helpful beginner quick-start note */}
+        <div className="bg-canvas/70 border border-border-hairline rounded-lg px-3.5 py-2 text-[11px] text-ink-secondary flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <strong className="text-ink">Easy path:</strong> only know your GPU or Mac model? Open{' '}
+            <button
+              type="button"
+              onClick={() => setShowSpecTable(true)}
+              className="text-lapis font-medium hover:underline cursor-pointer"
+            >
+              GPU &amp; RAM specs
+            </button>{' '}
+            or click <strong className="text-ink">Add custom rig</strong> to auto-fill VRAM, bandwidth, and realistic speed efficiency.
+          </span>
+          <span className="inline-flex items-center gap-2.5 text-ink-muted shrink-0">
+            <span className="inline-flex items-center gap-1">GB/s <Hint termKey="memory-bandwidth" /></span>
+            <span className="inline-flex items-center gap-1">Util <Hint termKey="base-utilization" /></span>
+          </span>
+        </div>
+
         {hardwarePresets.length === 0 ? (
           <div className="text-xs text-ink-secondary bg-canvas border border-border-hairline rounded-lg px-4 py-3">
             No personal presets saved yet. The atlas starts on a universal neutral baseline ({HARDWARE_INDEX[0].shortLabel} · llama.cpp) — save your own hardware setup or define a custom rig anytime.
@@ -657,14 +646,26 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
                         {eng.name} · {q.label} · {formatContext(preset.contextLength)}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteHardwarePreset(preset.id)}
-                      aria-label={`Delete preset ${preset.name}`}
-                      className="p-1 text-ink-muted hover:text-ink rounded transition-colors cursor-pointer shrink-0"
-                    >
-                      <X className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openPresetForm('edit', preset)}
+                        aria-label={`Edit preset ${preset.name}`}
+                        title="Edit and align specs with your hardware"
+                        className="p-1 text-ink-muted hover:text-ink rounded transition-colors cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteHardwarePreset(preset.id)}
+                        aria-label={`Delete preset ${preset.name}`}
+                        title="Remove preset"
+                        className="p-1 text-ink-muted hover:text-ink rounded transition-colors cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                   <div className="flex items-center justify-between pt-2 border-t border-border-hairline/80 text-xs">
                     <span className="text-[11px] text-ink-muted">
@@ -686,189 +687,36 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
           </div>
         )}
 
+        {showSpecTable && (
+          <HardwareSpecLookupTable
+            onPickSpec={(spec) => {
+              openPresetForm('custom', undefined, spec);
+              setShowSpecTable(false);
+            }}
+          />
+        )}
+
         {presetFormMode !== 'closed' && (
-          <form
-            onSubmit={handleSubmitPreset}
-            className="bg-canvas border border-border-hairline rounded-lg p-4 space-y-3"
-          >
-            <div className="text-xs font-semibold text-ink">
-              {presetFormMode === 'snapshot'
-                ? 'Save current calculator setup as a preset'
-                : 'Define a custom hardware rig (extends the Hardware Index locally)'}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="sm:col-span-2">
-                <label htmlFor="preset-name" className="block text-[11px] text-ink-muted mb-1">
-                  Preset / Rig Name
-                </label>
-                <input
-                  id="preset-name"
-                  type="text"
-                  value={presetName}
-                  onChange={(e) => setPresetName(e.target.value)}
-                  placeholder={presetFormMode === 'custom' ? 'e.g., Dual RTX 3090 Home Server' : 'e.g., Main Desk Rig'}
-                  className="w-full bg-surface border border-border-hairline rounded-lg px-3 py-1.5 text-xs text-ink focus:border-lapis focus:outline-none"
-                />
-              </div>
-
-              {presetFormMode === 'snapshot' ? (
-                <div className="sm:col-span-2 flex items-end text-[11px] text-ink-muted pb-1.5">
-                  Captures: {selectedHw.shortLabel} · {selectedEngine.name} · {getQuantPreset(quantId).label} ·{' '}
-                  {formatContext(contextLength)} · {enableSpeculative ? 'spec on' : 'spec off'}
-                </div>
-              ) : (
-                <>
-                  <div>
-                    <label htmlFor="custom-tier" className="block text-[11px] text-ink-muted mb-1">
-                      Class
-                    </label>
-                    <select
-                      id="custom-tier"
-                      value={customTier}
-                      onChange={(e) => setCustomTier(e.target.value as HardwareTarget['tier'])}
-                      className="w-full bg-surface border border-border-hairline rounded-lg px-2.5 py-1.5 text-xs text-ink focus:border-lapis focus:outline-none"
-                    >
-                      <option value="consumer-gpu">Consumer GPU</option>
-                      <option value="unified">Unified Memory</option>
-                      <option value="workstation">Workstation / Multi-GPU</option>
-                      <option value="datacenter">Datacenter</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="custom-backend" className="block text-[11px] text-ink-muted mb-1">
-                      Primary Backend
-                    </label>
-                    <select
-                      id="custom-backend"
-                      value={customBackend}
-                      onChange={(e) => setCustomBackend(e.target.value as BackendTag)}
-                      className="w-full bg-surface border border-border-hairline rounded-lg px-2.5 py-1.5 text-xs text-ink focus:border-lapis focus:outline-none"
-                    >
-                      <option value="cuda">CUDA</option>
-                      <option value="rocm">ROCm</option>
-                      <option value="strix-halo">Strix Halo</option>
-                      <option value="metal">Apple Metal</option>
-                      <option value="vulkan">Vulkan</option>
-                      <option value="sycl">SYCL / OneAPI</option>
-                      <option value="cpu">CPU / DDR</option>
-                    </select>
-                  </div>
-                </>
-              )}
-            </div>
-
-            {presetFormMode === 'custom' && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-1">
-                <div>
-                  <label htmlFor="custom-vram" className="block text-[11px] text-ink-muted mb-1">
-                    {customUnified ? 'Usable Unified (GB)' : 'VRAM (GB)'}
-                  </label>
-                  <input
-                    id="custom-vram"
-                    type="number"
-                    min={4}
-                    max={8192}
-                    value={customVramGb}
-                    onChange={(e) => setCustomVramGb(Number(e.target.value))}
-                    className="w-full bg-surface border border-border-hairline rounded-lg px-2.5 py-1.5 text-xs font-mono text-ink focus:border-lapis focus:outline-none tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="custom-ram" className="block text-[11px] text-ink-muted mb-1">
-                    Host RAM (GB)
-                  </label>
-                  <input
-                    id="custom-ram"
-                    type="number"
-                    min={8}
-                    max={16384}
-                    disabled={customUnified}
-                    value={customUnified ? customVramGb : customHostRamGb}
-                    onChange={(e) => setCustomHostRamGb(Number(e.target.value))}
-                    className="w-full bg-surface border border-border-hairline rounded-lg px-2.5 py-1.5 text-xs font-mono text-ink disabled:opacity-50 focus:border-lapis focus:outline-none tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="custom-bw" className="block text-[11px] text-ink-muted mb-1">
-                    Peak BW (GB/s)
-                  </label>
-                  <input
-                    id="custom-bw"
-                    type="number"
-                    min={20}
-                    max={100000}
-                    value={customBwGbps}
-                    onChange={(e) => setCustomBwGbps(Number(e.target.value))}
-                    className="w-full bg-surface border border-border-hairline rounded-lg px-2.5 py-1.5 text-xs font-mono text-ink focus:border-lapis focus:outline-none tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="custom-host-bw" className="block text-[11px] text-ink-muted mb-1">
-                    DDR BW (GB/s)
-                  </label>
-                  <input
-                    id="custom-host-bw"
-                    type="number"
-                    min={10}
-                    max={5000}
-                    disabled={customUnified}
-                    value={customUnified ? customBwGbps : customHostBwGbps}
-                    onChange={(e) => setCustomHostBwGbps(Number(e.target.value))}
-                    className="w-full bg-surface border border-border-hairline rounded-lg px-2.5 py-1.5 text-xs font-mono text-ink disabled:opacity-50 focus:border-lapis focus:outline-none tabular-nums"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="custom-util" className="block text-[11px] text-ink-muted mb-1">
-                    Base Util (0.3–0.9)
-                  </label>
-                  <input
-                    id="custom-util"
-                    type="number"
-                    min={0.3}
-                    max={0.9}
-                    step={0.02}
-                    value={customBaseUtil}
-                    onChange={(e) => setCustomBaseUtil(Number(e.target.value))}
-                    className="w-full bg-surface border border-border-hairline rounded-lg px-2.5 py-1.5 text-xs font-mono text-ink focus:border-lapis focus:outline-none tabular-nums"
-                  />
-                </div>
-                <div className="flex items-end pb-1.5">
-                  <label className="inline-flex items-center gap-1.5 text-xs text-ink-secondary cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={customUnified}
-                      onChange={(e) => setCustomUnified(e.target.checked)}
-                      className="accent-lapis"
-                    />
-                    Unified memory
-                  </label>
-                </div>
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div className="text-[11px] text-warn-ink">{presetError ?? ''}</div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPresetFormMode('closed');
-                    setPresetError(null);
-                  }}
-                  className="px-3 py-1.5 text-xs text-ink-secondary hover:text-ink cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-3.5 py-1.5 rounded-lg bg-lapis text-white text-xs font-medium hover:bg-lapis-hover transition-colors cursor-pointer"
-                >
-                  Save preset locally
-                </button>
-              </div>
-            </div>
-          </form>
+          <HardwarePresetForm
+            key={`${presetFormMode}-${editingPreset?.id ?? 'new'}-${pickedGpuSpec?.id ?? 'none'}`}
+            mode={presetFormMode}
+            editingPreset={editingPreset}
+            initialGpuSpec={pickedGpuSpec}
+            customHardwareProfiles={customHardwareProfiles}
+            currentHardwareId={hardwareId}
+            currentEngineId={engineId}
+            currentQuantId={quantId}
+            currentContextLength={contextLength}
+            currentEnableSpeculative={enableSpeculative}
+            currentEngineMultOverride={customEngineMultipliers[engineId]}
+            currentHwUtilOverride={customHwUtil[hardwareId]}
+            onSave={handleSaveFromBuilder}
+            onCancel={() => {
+              setPresetFormMode('closed');
+              setEditingPreset(null);
+              setPickedGpuSpec(null);
+            }}
+          />
         )}
       </section>
 
@@ -956,11 +804,37 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
               onChange={(e) => onChangeEngine(e.target.value)}
               className="w-full bg-canvas border border-border-hairline rounded-lg px-2.5 py-2 text-xs font-medium text-ink focus:border-lapis focus:outline-none"
             >
-              {ACTIVE_ENGINES.map((eng) => (
-                <option key={eng.id} value={eng.id}>
-                  {eng.name} ({eng.defaultMultiplier.toFixed(2)}×)
-                </option>
-              ))}
+              {(() => {
+                const compat: typeof ACTIVE_ENGINES = [];
+                const other: typeof ACTIVE_ENGINES = [];
+                for (const eng of ACTIVE_ENGINES) {
+                  if (getEngineCompatibility(eng, selectedHw).status === 'compatible') compat.push(eng);
+                  else other.push(eng);
+                }
+                return (
+                  <>
+                    <optgroup label={`Compatible with ${selectedHw.shortLabel}`}>
+                      {compat.map((eng) => (
+                        <option key={eng.id} value={eng.id}>
+                          {eng.name} ({eng.defaultMultiplier.toFixed(2)}×)
+                        </option>
+                      ))}
+                    </optgroup>
+                    {other.length > 0 && (
+                      <optgroup label="CPU fallback / Other backend">
+                        {other.map((eng) => {
+                          const c = getEngineCompatibility(eng, selectedHw);
+                          return (
+                            <option key={eng.id} value={eng.id}>
+                              {eng.name} — {c.label}
+                            </option>
+                          );
+                        })}
+                      </optgroup>
+                    )}
+                  </>
+                );
+              })()}
             </select>
           </div>
           <div>
@@ -1016,24 +890,28 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
           </div>
         </div>
 
-        {/* Result Strip + Editable Multipliers */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
-          <div className="lg:col-span-5 bg-canvas border border-border-hairline rounded-xl p-5 flex flex-col justify-between gap-4">
-            <div className="space-y-3">
-              <div>
-                <div className="text-xs text-ink-muted inline-flex items-center gap-1">
-                  Estimated Single-Stream Decode · {estimate.formula.offloadMode}
-                  <Hint termKey="tok-s" />
-                </div>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <span className="font-mono text-4xl font-semibold text-ink tabular-nums">
-                    ~{estimate.estTokensPerSec ?? '—'}
-                  </span>
-                  <span className="font-mono text-xs text-ink-muted">tok/s</span>
-                </div>
+        {/* Full-width Result Card + Collapsible Formula & Calibration Footer */}
+        <div className="bg-canvas border border-border-hairline rounded-xl p-5 space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            <div className="lg:col-span-4 space-y-1">
+              <div className="text-xs text-ink-muted inline-flex items-center gap-1">
+                Estimated Single-Stream Decode · {estimate.formula.offloadMode}
+                <Hint termKey="tok-s" />
               </div>
+              <div className="flex items-baseline gap-2">
+                <span className="font-mono text-4xl font-semibold text-ink tabular-nums">
+                  ~{estimate.estTokensPerSec ?? '—'}
+                </span>
+                <span className="font-mono text-xs text-ink-muted">tok/s</span>
+              </div>
+              <div className="text-xs text-ink-secondary pt-0.5">
+                Realistic tier: <strong className="text-ink font-medium">{estimate.localUseCaseTier}</strong> ·{' '}
+                {estimate.fit}
+              </div>
+            </div>
 
-              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border-hairline/70 text-xs">
+            <div className="lg:col-span-8 lg:border-l lg:border-border-hairline lg:pl-5 space-y-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div>
                   <div className="text-[10px] text-ink-muted">Est. Prefill</div>
                   <div className="font-mono font-semibold text-ink tabular-nums mt-0.5">
@@ -1054,114 +932,140 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
                     {estimate.qualityRetentionPct.toFixed(1)}%
                   </div>
                 </div>
+                <div>
+                  <div className="text-[10px] text-ink-muted">Memory</div>
+                  <div className="font-mono font-semibold text-ink tabular-nums mt-0.5">
+                    {estimate.totalVramGb} GB
+                    {estimate.engramRamGb > 0 ? ` + ${estimate.engramRamGb} DDR` : ' VRAM'}
+                  </div>
+                </div>
               </div>
 
-              <div className="text-xs text-ink-secondary">
-                Realistic tier: <strong className="text-ink font-medium">{estimate.localUseCaseTier}</strong> ·{' '}
-                {estimate.fit}
+              <div className="pt-2 border-t border-border-hairline/70 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs">
+                <div className="text-ink-muted font-mono tabular-nums">
+                  KV: {estimate.kvCacheGb} GB ({estimate.formula.kvQuantLabel} @ {formatContext(contextLength)})
+                </div>
+                <div className="text-ink-muted">
+                  Best compatible engines:{' '}
+                  <span className="text-ink font-medium">{estimate.suggestedEngines.join(' · ')}</span>
+                </div>
               </div>
+
+              {(() => {
+                const compat = getEngineCompatibility(selectedEngine, selectedHw);
+                if (compat.status === 'compatible') return null;
+                const best = pickBestCompatibleEngine(selectedHw);
+                return (
+                  <div
+                    role="status"
+                    className={`rounded-lg border px-2.5 py-1.5 text-[11px] flex flex-wrap items-center justify-between gap-2 ${
+                      compat.status === 'incompatible'
+                        ? 'bg-bad-bg border-bad-border text-bad-ink'
+                        : 'bg-warn-bg border-warn-border text-warn-ink'
+                    }`}
+                  >
+                    <span>
+                      <strong>{compat.label}:</strong> {compat.reason}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onChangeEngine(best.id)}
+                      className="font-medium underline cursor-pointer shrink-0"
+                    >
+                      Switch to {best.name}
+                    </button>
+                  </div>
+                );
+              })()}
             </div>
+          </div>
 
-            <div className="pt-3 border-t border-border-hairline space-y-1.5 text-xs">
-              <div className="text-ink-muted">
-                Memory: <span className="font-mono text-ink tabular-nums">{estimate.totalVramGb} GB VRAM</span>
-                {estimate.engramRamGb > 0 ? (
-                  <span className="font-mono text-ink-secondary tabular-nums">
-                    {' '}
-                    + {estimate.engramRamGb} GB DDR
-                  </span>
-                ) : null}{' '}
-                <span className="font-mono text-ink-muted tabular-nums">
-                  ({estimate.kvCacheGb} GB {estimate.formula.kvQuantLabel} @ {formatContext(contextLength)})
+          <MoreDetail
+            id="engines-calculator-formula"
+            label="Show speed formula & calibration sliders"
+            hideLabel="Hide speed formula & calibration sliders"
+          >
+            <div className="space-y-4">
+              <div>
+                <div className="text-xs font-semibold text-ink mb-2">
+                  Formula Breakdown (Bandwidth-Bound Decode Model)
+                </div>
+                <div className="font-mono text-[11px] sm:text-xs text-ink-secondary leading-relaxed bg-surface border border-border-hairline rounded-lg px-3.5 py-2.5 overflow-x-auto tabular-nums">
+                  ({estimate.formula.bandwidthGbps} GB/s × {estimate.formula.hwUtilization} hw ×{' '}
+                  {estimate.formula.engineMultiplier} eng × {estimate.formula.offloadFactor} mem ×{' '}
+                  {estimate.formula.speculativeMultiplier} spec) ÷ {estimate.formula.activeBytesGb} GB/tok ={' '}
+                  <strong className="text-ink">~{estimate.estTokensPerSec} tok/s</strong>
+                </div>
+              </div>
+
+              {/* Interactive Calibration Sliders */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <div className="flex items-center justify-between text-xs mb-1">
+                    <label htmlFor="slider-eng" className="text-ink-secondary">
+                      Engine multiplier ({selectedEngine.name})
+                    </label>
+                    <span className="font-mono font-medium text-ink tabular-nums">
+                      {currentEngineMult.toFixed(2)}×
+                    </span>
+                  </div>
+                  <input
+                    id="slider-eng"
+                    type="range"
+                    min={0.6}
+                    max={1.75}
+                    step={0.02}
+                    value={currentEngineMult}
+                    onChange={(e) => onChangeEngineMultiplier(selectedEngine.id, Number(e.target.value))}
+                    className="w-full accent-lapis cursor-pointer"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-xs mb-1">
+                    <label htmlFor="slider-hw" className="text-ink-secondary">
+                      HW bandwidth util. ({selectedHw.shortLabel})
+                    </label>
+                    <span className="font-mono font-medium text-ink tabular-nums">
+                      {currentHwUtil.toFixed(2)}
+                    </span>
+                  </div>
+                  <input
+                    id="slider-hw"
+                    type="range"
+                    min={0.3}
+                    max={0.9}
+                    step={0.02}
+                    value={currentHwUtil}
+                    onChange={(e) => onChangeHwUtil(selectedHw.id, Number(e.target.value))}
+                    className="w-full accent-lapis cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              <label className="inline-flex items-start gap-2 text-xs text-ink-secondary cursor-pointer select-none leading-snug">
+                <input
+                  type="checkbox"
+                  checked={enableSpeculative}
+                  onChange={(e) => onToggleSpeculative(e.target.checked)}
+                  className="accent-lapis mt-0.5"
+                />
+                <span>
+                  <GlossaryTrigger termKey="mtp">Include paradigm-specific speculative decoding factor</GlossaryTrigger> (currently{' '}
+                  <strong className="font-mono text-ink tabular-nums">
+                    {estimate.formula.speculativeMultiplier.toFixed(2)}×
+                  </strong>{' '}
+                  · {estimate.formula.drafterLabel ?? 'None'} — see Matrix &gt; Drafters &amp; MTP for coding vs batch 32+ ranges)
                 </span>
-              </div>
-              <div className="text-ink-muted">
-                Best community engines:{' '}
-                <span className="text-ink font-medium">{estimate.suggestedEngines.join(' · ')}</span>
-              </div>
+              </label>
             </div>
-          </div>
-
-          <div className="lg:col-span-7 bg-canvas border border-border-hairline rounded-xl p-5 space-y-4">
-            <MoreDetail id="engines-calculator-formula" label="More detail: how the speed formula & calibration work">
-            <div className="text-xs font-semibold text-ink mb-2">
-              Formula Breakdown (Bandwidth-Bound Decode Model)
-            </div>
-            <div className="font-mono text-[11px] sm:text-xs text-ink-secondary leading-relaxed bg-surface border border-border-hairline rounded-lg px-3.5 py-2.5 overflow-x-auto tabular-nums">
-              ({estimate.formula.bandwidthGbps} GB/s × {estimate.formula.hwUtilization} hw ×{' '}
-              {estimate.formula.engineMultiplier} eng × {estimate.formula.offloadFactor} mem ×{' '}
-              {estimate.formula.speculativeMultiplier} spec) ÷ {estimate.formula.activeBytesGb} GB/tok ={' '}
-              <strong className="text-ink">~{estimate.estTokensPerSec} tok/s</strong>
-            </div>
-
-            {/* Interactive Calibration Sliders */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-              <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <label htmlFor="slider-eng" className="text-ink-secondary">
-                    Engine multiplier ({selectedEngine.name})
-                  </label>
-                  <span className="font-mono font-medium text-ink tabular-nums">
-                    {currentEngineMult.toFixed(2)}×
-                  </span>
-                </div>
-                <input
-                  id="slider-eng"
-                  type="range"
-                  min={0.6}
-                  max={1.75}
-                  step={0.02}
-                  value={currentEngineMult}
-                  onChange={(e) => onChangeEngineMultiplier(selectedEngine.id, Number(e.target.value))}
-                  className="w-full accent-lapis cursor-pointer"
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <label htmlFor="slider-hw" className="text-ink-secondary">
-                    HW bandwidth util. ({selectedHw.shortLabel})
-                  </label>
-                  <span className="font-mono font-medium text-ink tabular-nums">
-                    {currentHwUtil.toFixed(2)}
-                  </span>
-                </div>
-                <input
-                  id="slider-hw"
-                  type="range"
-                  min={0.3}
-                  max={0.9}
-                  step={0.02}
-                  value={currentHwUtil}
-                  onChange={(e) => onChangeHwUtil(selectedHw.id, Number(e.target.value))}
-                  className="w-full accent-lapis cursor-pointer"
-                />
-              </div>
-            </div>
-
-            <label className="inline-flex items-start gap-2 text-xs text-ink-secondary cursor-pointer select-none leading-snug">
-              <input
-                type="checkbox"
-                checked={enableSpeculative}
-                onChange={(e) => onToggleSpeculative(e.target.checked)}
-                className="accent-lapis mt-0.5"
-              />
-              <span>
-                <GlossaryTrigger termKey="mtp">Include paradigm-specific speculative decoding factor</GlossaryTrigger> (currently{' '}
-                <strong className="font-mono text-ink tabular-nums">
-                  {estimate.formula.speculativeMultiplier.toFixed(2)}×
-                </strong>{' '}
-                · {estimate.formula.drafterLabel ?? 'None'} — see Matrix &gt; Drafters &amp; MTP for coding vs batch 32+ ranges)
-              </span>
-            </label>
-            </MoreDetail>
-          </div>
+          </MoreDetail>
         </div>
       </section>
 
       {/* Hardware Performance Index Table */}
       <section className="bg-surface border border-border-hairline rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-border-hairline flex flex-wrap items-baseline justify-between gap-2">
+        <div className={`px-5 py-4 flex flex-wrap items-baseline justify-between gap-2 ${hardwareTableOpen ? 'border-b border-border-hairline' : ''}`}>
           <div>
             <h3 className="font-serif text-lg font-medium text-ink">
               Hardware Performance Index for {selectedModel.shortName}
@@ -1169,10 +1073,12 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
             <p className="text-xs text-ink-muted mt-0.5">
               Spanning home desktop GPUs and unified-memory boxes up to datacenter serving nodes. Click any row to set as active hardware.
             </p>
-            <WhyCompared className="mt-2">
-              Every row estimates the same model at the same quant and context, so differences come from your hardware’s
-              memory capacity and bandwidth — not from model choice.
-            </WhyCompared>
+            {hardwareTableOpen && (
+              <WhyCompared className="mt-2">
+                Every row estimates the same model at the same quant and context, so differences come from your hardware’s
+                memory capacity and bandwidth — not from model choice.
+              </WhyCompared>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <span className="font-mono text-[11px] text-ink-muted tabular-nums">
@@ -1247,7 +1153,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
 
       {/* Quantization Quality Retention Guide */}
       <section className="bg-surface border border-border-hairline rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-border-hairline flex flex-wrap items-baseline justify-between gap-2">
+        <div className={`px-5 py-4 flex flex-wrap items-baseline justify-between gap-2 ${quantGuideOpen ? 'border-b border-border-hairline' : ''}`}>
           <div>
             <h3 className="font-serif text-lg font-medium text-ink">
               Quantization Quality Retention &amp; Router Guide
@@ -1385,7 +1291,7 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
 
       {/* Audited LLM Inference Engine Directory */}
       <section className="bg-surface border border-border-hairline rounded-xl overflow-hidden">
-        <div className="p-5 border-b border-border-hairline space-y-4">
+        <div className={`p-5 ${engineDirOpen ? 'border-b border-border-hairline space-y-4' : ''}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <div>
               <h3 className="font-serif text-lg font-medium text-ink inline-flex items-center gap-1.5">
@@ -1395,66 +1301,87 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
               <p className="text-xs text-ink-muted mt-0.5">
                 Backed by the MIT-licensed repo registry <code className="font-mono text-[11px] text-ink">data/engines.json</code> (last audit {ENGINE_REGISTRY_META.lastAudited}, {ENGINE_CATALOG.length} entries). Open to community Pull Requests and Issue submissions — click any active engine to load its multiplier.
               </p>
-              <p className="text-[11px] text-ink-secondary mt-1.5">
-                In plain English: an inference engine is the software that loads the weights and turns memory bandwidth
-                into tokens. Pick one that supports your GPU backend, quant formats, and offload strategy — the
-                multiplier column is just a rough speed calibration.
-              </p>
+              {engineDirOpen && (
+                <p className="text-[11px] text-ink-secondary mt-1.5">
+                  In plain English: an inference engine is the software that loads the weights and turns memory bandwidth
+                  into tokens. Pick one that supports your GPU backend, quant formats, and offload strategy — the
+                  multiplier column is just a rough speed calibration.
+                </p>
+              )}
             </div>
-            <div className="flex items-center gap-2">
-              <label className="inline-flex items-center gap-2 text-xs text-ink-secondary cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={showLegacy}
-                  onChange={(e) => setShowLegacy(e.target.checked)}
-                  className="accent-lapis"
-                />
-                Show legacy / archived
-              </label>
+            <div className="flex flex-wrap items-center gap-3">
+              {engineDirOpen && (
+                <>
+                  <label
+                    className="inline-flex items-center gap-1.5 text-xs text-ink-secondary cursor-pointer select-none whitespace-nowrap"
+                    title={`Show only engines with a matching GPU backend for ${selectedHw.label}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={onlyCompatible}
+                      onChange={(e) => setOnlyCompatible(e.target.checked)}
+                      className="accent-lapis"
+                    />
+                    Compatible w/ {selectedHw.shortLabel}
+                  </label>
+                  <label className="inline-flex items-center gap-2 text-xs text-ink-secondary cursor-pointer select-none whitespace-nowrap">
+                    <input
+                      type="checkbox"
+                      checked={showLegacy}
+                      onChange={(e) => setShowLegacy(e.target.checked)}
+                      className="accent-lapis"
+                    />
+                    Show legacy / archived
+                  </label>
+                </>
+              )}
               <CollapseButton id="engines-engine-dir" label="inference engine directory" />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Engine category filters">
-              {ENGINE_CATEGORIES.filter((c) => showLegacy || c.id !== 'legacy').map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setCategoryFilter(cat.id)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
-                    categoryFilter === cat.id
-                      ? 'bg-ink text-ink-contrast'
-                      : 'bg-surface-muted/70 text-ink-secondary hover:bg-surface-muted hover:text-ink'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
-            </div>
+          {engineDirOpen && (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Engine category filters">
+                  {ENGINE_CATEGORIES.filter((c) => showLegacy || c.id !== 'legacy').map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setCategoryFilter(cat.id)}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                        categoryFilter === cat.id
+                          ? 'bg-ink text-ink-contrast'
+                          : 'bg-surface-muted/70 text-ink-secondary hover:bg-surface-muted hover:text-ink'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-          </div>
-
-          <SmartSearchBar
-            value={searchQuery}
-            onChange={setSearchQuery}
-            ariaLabel="Search inference engines with fuzzy and exclusion operators"
-            placeholder="Fuzzy search or reject: e.g. llamacpp, backend:metal -archived, format:gguf…"
-            quickChips={[
-              { label: '-archived', token: '-archived', tone: 'exclude' },
-              { label: '-unverified', token: '-unverified', tone: 'exclude' },
-              { label: 'status:verified', token: 'status:verified', tone: 'include' },
-              { label: 'backend:metal', token: 'backend:metal', tone: 'include' },
-              { label: 'backend:cuda', token: 'backend:cuda', tone: 'include' },
-              { label: 'format:gguf', token: 'format:gguf', tone: 'include' },
-            ]}
-            syntaxExamples={[
-              'llamacpp (fuzzy)',
-              'backend:metal -unverified',
-              'status:verified format:gguf',
-              'sglang OR vllm',
-            ]}
-          />
+              <SmartSearchBar
+                value={searchQuery}
+                onChange={setSearchQuery}
+                ariaLabel="Search inference engines with fuzzy and exclusion operators"
+                placeholder="Fuzzy search or reject: e.g. llamacpp, backend:metal -archived, format:gguf…"
+                quickChips={[
+                  { label: '-archived', token: '-archived', tone: 'exclude' },
+                  { label: '-unverified', token: '-unverified', tone: 'exclude' },
+                  { label: 'status:verified', token: 'status:verified', tone: 'include' },
+                  { label: 'backend:metal', token: 'backend:metal', tone: 'include' },
+                  { label: 'backend:cuda', token: 'backend:cuda', tone: 'include' },
+                  { label: 'format:gguf', token: 'format:gguf', tone: 'include' },
+                ]}
+                syntaxExamples={[
+                  'llamacpp (fuzzy)',
+                  'backend:metal -unverified',
+                  'status:verified format:gguf',
+                  'sglang OR vllm',
+                ]}
+              />
+            </>
+          )}
         </div>
 
         {engineDirOpen && (
@@ -1546,6 +1473,23 @@ export const EnginesAndHardware: React.FC<EnginesAndHardwareProps> = ({
                       <div className="font-mono text-[10px] text-ink-muted mt-0.5">
                         {eng.formats.join(' · ')}
                       </div>
+                      {(() => {
+                        const compat = getEngineCompatibility(eng, selectedHw);
+                        const tone =
+                          compat.status === 'compatible'
+                            ? 'text-good-ink'
+                            : compat.status === 'incompatible'
+                            ? 'text-bad-ink'
+                            : 'text-warn-ink';
+                        return (
+                          <div
+                            title={compat.reason}
+                            className={`text-[10px] font-medium mt-0.5 ${tone}`}
+                          >
+                            {compat.label} · {selectedHw.shortLabel}
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums text-ink-secondary whitespace-nowrap">
                       {liveData?.sources.huggingface.ok && liveRepoCount > 0 ? liveRepoCount : '—'}

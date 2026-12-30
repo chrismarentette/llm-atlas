@@ -18,7 +18,10 @@ export type GlossaryKey =
   | 'origin-derivation'
   | 'provenance'
   | 'blended-price'
-  | 'index-mult';
+  | 'index-mult'
+  | 'hardware-presets'
+  | 'memory-bandwidth'
+  | 'base-utilization';
 
 export interface GlossaryEntry {
   key: GlossaryKey;
@@ -190,6 +193,30 @@ export const GLOSSARY: Record<GlossaryKey, GlossaryEntry> = {
     why: 'Helps you compare runtimes like llama.cpp, vLLM, MLX, or SGLang on the same hardware rig in one consistent view.',
     tradeoff: 'Real speed depends heavily on GPU generation, quant format, batch size, and driver version — treat it as a comparative index, not a guaranteed benchmark.',
   },
+  'hardware-presets': {
+    key: 'hardware-presets',
+    term: 'Hardware Presets',
+    short: 'Saved machine profiles that update fit and speed estimates everywhere',
+    what: 'Starter and custom rig cards storing your GPU/unified RAM size, memory bandwidth, system DDR speed, preferred engine, quant, and context length.',
+    why: 'Clicking a preset updates local-fit badges and estimated tok/s across Engines, Top Lists, Map, and Compare in one click.',
+    tradeoff: 'Presets are saved locally in this browser — export a JSON backup if you want to move them to another device.',
+  },
+  'memory-bandwidth': {
+    key: 'memory-bandwidth',
+    term: 'Memory Bandwidth (GB/s)',
+    short: 'How fast weights stream from VRAM or RAM into the chip each second',
+    what: 'The peak rate (in gigabytes per second) that GPU VRAM or system DDR memory can deliver bytes to the processor. For DDR RAM it equals MT/s × 8 bytes × channels ÷ 1000.',
+    why: 'For single-user chat, generating one token reads almost all active weights once — so memory bandwidth sets the practical speed limit more than raw TFLOPS.',
+    tradeoff: 'Sticker-sheet peak numbers are higher than real-world sustained transfer rates, especially on host DDR offload.',
+  },
+  'base-utilization': {
+    key: 'base-utilization',
+    term: 'Base Utilization (0.3–0.9)',
+    short: 'Share of sticker-sheet peak memory bandwidth actually reached in practice',
+    what: 'A realistic efficiency factor (typically 0.55–0.68 for single GPUs, lower for multi-GPU PCIe setups) accounting for memory controller limits, kernel launches, and overhead.',
+    why: 'Prevents overly optimistic tok/s estimates that assume 100% theoretical hardware perfection.',
+    tradeoff: 'Raising it matches tuned native kernels on ideal prompts; lowering it gives conservative planning headroom.',
+  },
 };
 
 export const GLOSSARY_ORDER: GlossaryKey[] = [
@@ -208,4 +235,7 @@ export const GLOSSARY_ORDER: GlossaryKey[] = [
   'provenance',
   'blended-price',
   'index-mult',
+  'hardware-presets',
+  'memory-bandwidth',
+  'base-utilization',
 ];

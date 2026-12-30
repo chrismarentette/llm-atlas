@@ -1,5 +1,6 @@
 import { classifyModelDrafter } from '../data/drafters';
 import { ENGINE_CATALOG, getEngineById, HARDWARE_INDEX } from '../data/enginesAndHardware';
+import { filterCompatibleEngineNames, pickBestCompatibleEngine } from './compatibility';
 import { KV_QUANT_PRESETS, QUANT_PRESETS, TECHNIQUES } from '../data/moeAtlas';
 import { getModelAccess, getModelModality, getModelProvenance } from './access';
 import { getModelDerivation, inferLiveModelDerivation, ORIGIN_LABELS } from './derivation';
@@ -106,7 +107,12 @@ export function suggestLocalEngines(
     picks.push('KTransformers', 'colibri');
   }
 
-  return { tier, engines: Array.from(new Set(picks)).slice(0, 3) };
+  // Filter picks strictly to hardware-compatible engines so we never suggest an unusable runtime
+  const compatiblePicks = filterCompatibleEngineNames(Array.from(new Set(picks)), hw);
+  if (compatiblePicks.length === 0) {
+    compatiblePicks.push(pickBestCompatibleEngine(hw).name);
+  }
+  return { tier, engines: compatiblePicks.slice(0, 3) };
 }
 
 /**
@@ -128,7 +134,7 @@ export function estimateQuantMemory(
   const hw = getHardwareTarget(hardwareId, options.customHardwareProfiles);
   const engine = options.engineId
     ? ENGINE_CATALOG.find((e) => e.id === options.engineId) ?? getEngineById('llama-cpp')
-    : getEngineById(hw.recommendedEngineIds[0] ?? 'llama-cpp');
+    : pickBestCompatibleEngine(hw);
 
   const bytesPerParam = (quant.bitsPerWeight / 8) * quant.overheadFactor;
   const backboneVramGb = Number((backboneB * bytesPerParam).toFixed(1));

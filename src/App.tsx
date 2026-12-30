@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Search } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Info, RefreshCw, Search, X } from 'lucide-react';
 import { CompareView } from './components/CompareView';
 import { CuratedListDrawer } from './components/CuratedListDrawer';
 import { EnginesAndHardware } from './components/EnginesAndHardware';
@@ -17,6 +17,7 @@ import {
   StartHereButton,
 } from './components/ProgressiveDisclosure';
 import { DIFF_PRESETS, FAMILIES, MODELS, WEIGHT_CLASSES } from './data/moeAtlas';
+import { STARTER_HARDWARE_PRESETS } from './data/hardwareSpecs';
 import veracityMeta from '../data/veracity.json';
 import { IS_STATIC_BUILD } from './utils/runtime';
 import {
@@ -57,6 +58,24 @@ function formatUtcStamp(iso?: string | null): string {
   const d = new Date(iso);
   if (!Number.isFinite(d.getTime())) return 'not recorded';
   return `${d.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+}
+
+function formatRelativeAge(iso?: string | null): string | null {
+  if (!iso) return null;
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return null;
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return 'just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 48) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 14) return `${diffDay}d ago`;
+  const diffWk = Math.floor(diffDay / 7);
+  if (diffWk < 9) return `${diffWk}w ago`;
+  const diffMo = Math.floor(diffDay / 30);
+  return `${diffMo}mo ago`;
 }
 const PRESETS_KEY = 'moe-atlas-diff-presets-v1';
 const HW_PRESETS_KEY = 'moe-atlas-hw-presets-v1';
@@ -121,9 +140,10 @@ function loadPrefs(): SavedPrefs {
 function loadHardwarePresets(): HardwarePreset[] {
   try {
     const raw = localStorage.getItem(HW_PRESETS_KEY);
-    if (!raw) return [];
+    // Seed common starter presets only on first visit (preserve intentional [] when user deletes all).
+    if (raw === null) return STARTER_HARDWARE_PRESETS;
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
+    if (!Array.isArray(parsed)) return STARTER_HARDWARE_PRESETS;
     return parsed.filter((item): item is HardwarePreset => {
       if (!item || typeof item !== 'object') return false;
       const p = item as Partial<HardwarePreset>;
@@ -139,7 +159,7 @@ function loadHardwarePresets(): HardwarePreset[] {
       );
     });
   } catch {
-    return [];
+    return STARTER_HARDWARE_PRESETS;
   }
 }
 
@@ -285,6 +305,26 @@ export default function App() {
 
   // Live OpenRouter + Hugging Face catalog state
   const [liveData, setLiveData] = useState<LiveCatalogPayload | null>(null);
+  const [isDataInfoOpen, setIsDataInfoOpen] = useState<boolean>(false);
+  const dataInfoRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isDataInfoOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (dataInfoRef.current && !dataInfoRef.current.contains(e.target as Node)) {
+        setIsDataInfoOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsDataInfoOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isDataInfoOpen]);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [syncError, setSyncError] = useState<string | null>(null);
 
@@ -494,6 +534,32 @@ export default function App() {
       setCustomEngineMultipliers((prev) => ({ ...prev, [saved.engineId]: saved.engineMultOverride! }));
     }
     setActiveHardwarePresetId(id);
+  }, []);
+
+  const handleUpdateHardwarePreset = useCallback(
+    (presetId: string, updated: Omit<HardwarePreset, 'id'>) => {
+      const nextHardwareId = updated.customHardware ? updated.customHardware.id : updated.hardwareId;
+      const saved: HardwarePreset = { ...updated, id: presetId, hardwareId: nextHardwareId };
+      setHardwarePresets((prev) => prev.map((p) => (p.id === presetId ? saved : p)));
+      setHardwareId(saved.hardwareId);
+      setEngineId(saved.engineId);
+      setQuantId(saved.quantId);
+      setContextLength(saved.contextLength);
+      setEnableSpeculative(saved.enableSpeculative);
+      if (typeof saved.hwUtilOverride === 'number') {
+        setCustomHwUtil((prev) => ({ ...prev, [saved.hardwareId]: saved.hwUtilOverride! }));
+      }
+      if (typeof saved.engineMultOverride === 'number') {
+        setCustomEngineMultipliers((prev) => ({ ...prev, [saved.engineId]: saved.engineMultOverride! }));
+      }
+      setActiveHardwarePresetId(presetId);
+    },
+    []
+  );
+
+  const handleRestoreDefaultHardwarePresets = useCallback(() => {
+    setHardwarePresets(STARTER_HARDWARE_PRESETS);
+    setActiveHardwarePresetId(null);
   }, []);
 
   const handleDeleteHardwarePreset = useCallback((presetId: string) => {
@@ -849,10 +915,10 @@ export default function App() {
   return (
     <ProgressiveProvider>
     <div className="min-h-screen flex flex-col bg-canvas text-ink atlas-grid-subtle">
-      {/* Strict 3-Zone Editorial Top Bar */}
+      {/* Slim Two-Row Editorial Top Bar (aligned to main max-w-7xl, zero right-edge overflow) */}
       <header className="sticky top-0 z-40 bg-canvas/95 backdrop-blur-sm border-b border-border-hairline">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Single-line brand wordmark */}
+        {/* Row 1: Brand + primary actions */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-12 flex items-center justify-between gap-3">
           <a
             href={buildAtlasHref({ tab: 'catalog' })}
             onClick={(e) => {
@@ -861,116 +927,157 @@ export default function App() {
                 navigateTo({ tab: 'catalog' });
               }
             }}
-            className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-ink whitespace-nowrap shrink-0"
+            className="font-serif text-base sm:text-lg font-semibold tracking-tight text-ink whitespace-nowrap shrink-0"
           >
-            Inference &amp; Model Atlas
+            <span className="hidden sm:inline">Inference &amp; Model Atlas</span>
+            <span className="sm:hidden">Atlas</span>
           </a>
 
-          {/* Zone 2: Real hyperlink navigation tabs */}
-          <nav className="hidden md:flex items-center gap-3.5 lg:gap-5 text-sm" aria-label="Primary navigation">
-            {NAV_ITEMS.map((item) => {
-              const active = activeTab === item.id;
-              return (
-                <a
-                  key={item.id}
-                  href={buildAtlasHref({ tab: item.id })}
-                  onClick={(e) => {
-                    if (isPlainLeftClick(e)) {
-                      e.preventDefault();
-                      navigateTo({ tab: item.id });
-                    }
-                  }}
-                  aria-current={active ? 'page' : undefined}
-                  className={`py-1 whitespace-nowrap shrink-0 transition-colors border-b-2 inline-flex items-center gap-1.5 ${
-                    active
-                      ? 'border-lapis text-ink font-semibold'
-                      : 'border-transparent text-ink-secondary hover:text-ink font-medium'
-                  }`}
-                >
-                  <TabIcon tab={item.id} className={`w-3.5 h-3.5 shrink-0 ${active ? 'opacity-90' : 'opacity-65'}`} />
-                  {item.label}
-                </a>
-              );
-            })}
-          </nav>
-
-          {/* Zone 3: quick jump + theme toggle + primary action */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setIsQuickJumpOpen(true)}
               aria-label="Quick jump and search across atlas"
               title="Jump anywhere across views, models, lineages & engines (⌘K or /)"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border-hairline bg-canvas hover:border-border-strong text-xs text-ink-secondary hover:text-ink transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border-hairline bg-surface hover:border-border-strong text-xs text-ink-secondary hover:text-ink transition-colors cursor-pointer shrink-0"
             >
               <Search className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="hidden lg:inline">Jump</span>
-              <span className="hidden xl:inline font-mono text-[10px] text-ink-muted">⌘K</span>
+              <span className="hidden md:inline">Jump</span>
+              <span className="hidden lg:inline font-mono text-[10px] text-ink-muted">⌘K</span>
             </button>
             <ThemeToggle />
-            <button
-              type="button"
-              onClick={() => {
-                if (!IS_STATIC_BUILD) {
-                  void syncLiveData(true);
-                }
-                navigateTo({ tab: 'top' });
-              }}
-              disabled={isSyncing}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ink text-ink-contrast text-xs font-medium hover:bg-ink-hover disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
-              {IS_STATIC_BUILD ? 'Static Edition' : isSyncing ? 'Syncing…' : 'Sync Live Data'}
-            </button>
-          </div>
-        </div>
-
-        {/* Snapshot + veracity provenance strip */}
-        <div className="border-t border-border-hairline bg-surface/70">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 text-[11px] text-ink-muted flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span>
-                Catalog data: {IS_STATIC_BUILD ? 'weekly static snapshot' : 'local live sync'}
-                {liveData?.fetchedAt ? ` (${formatUtcStamp(liveData.fetchedAt)})` : ' (curated baseline)'}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                Last veracity checked:{' '}
-                <span className="font-mono tabular-nums text-ink-secondary">{formatUtcStamp(veracityMeta.lastCheckedAt)}</span>
-              </span>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <StartHereButton onNavigate={(tab) => navigateTo({ tab })} />
-              <ExpertToggle />
-            </div>
-          </div>
-        </div>
-
-        {/* Compact Mobile Navigation Strip */}
-        <div className="md:hidden border-t border-border-hairline px-4 overflow-x-auto">
-          <div className="flex items-center gap-5 py-2.5">
-            {NAV_ITEMS.map((item) => {
-              const active = activeTab === item.id;
-              return (
-                <a
-                  key={item.id}
-                  href={buildAtlasHref({ tab: item.id })}
-                  onClick={(e) => {
-                    if (isPlainLeftClick(e)) {
-                      e.preventDefault();
-                      navigateTo({ tab: item.id });
+            <div ref={dataInfoRef} className="relative flex items-center gap-1">
+              {(() => {
+                const ageStamp = liveData?.fetchedAt ?? veracityMeta.lastCheckedAt;
+                const ageLabel = formatRelativeAge(ageStamp);
+                return (
+                  <button
+                    type="button"
+                    onClick={() => setIsDataInfoOpen((v) => !v)}
+                    aria-expanded={isDataInfoOpen}
+                    aria-label="Data freshness and sync info"
+                    title={
+                      IS_STATIC_BUILD
+                        ? `Built-in snapshot · Specs last reviewed ${formatUtcStamp(veracityMeta.lastCheckedAt)}`
+                        : `${liveData?.fetchedAt ? `Last synced ${formatUtcStamp(liveData.fetchedAt)}` : 'Using built-in baseline'} · Specs last reviewed ${formatUtcStamp(veracityMeta.lastCheckedAt)}`
                     }
-                  }}
-                  aria-current={active ? 'page' : undefined}
-                  className={`text-xs whitespace-nowrap shrink-0 pb-0.5 border-b-2 inline-flex items-center gap-1 ${
-                    active ? 'border-lapis text-ink font-semibold' : 'border-transparent text-ink-secondary'
-                  }`}
+                    className="inline-flex items-center gap-1 px-1.5 py-1 rounded-lg text-ink-muted hover:text-ink hover:bg-surface-muted transition-colors cursor-pointer shrink-0"
+                  >
+                    <Info className="w-3.5 h-3.5" aria-hidden="true" />
+                    {ageLabel && (
+                      <span className="hidden sm:inline text-[11px] font-mono tabular-nums whitespace-nowrap">
+                        {ageLabel}
+                      </span>
+                    )}
+                  </button>
+                );
+              })()}
+              {isDataInfoOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Data freshness and sync details"
+                  className="absolute right-0 top-full mt-2 w-72 max-w-[85vw] rounded-xl border border-border-strong bg-surface p-3.5 shadow-xl text-left text-[11px] leading-relaxed z-50 space-y-2.5"
                 >
-                  <TabIcon tab={item.id} className={`w-3 h-3 shrink-0 ${active ? 'opacity-90' : 'opacity-65'}`} />
-                  {item.label}
-                </a>
-              );
-            })}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="font-serif text-sm font-semibold text-ink">Data freshness</div>
+                    <button
+                      type="button"
+                      onClick={() => setIsDataInfoOpen(false)}
+                      aria-label="Close data freshness info"
+                      className="text-ink-muted hover:text-ink cursor-pointer shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <div className="space-y-1.5 text-ink-secondary">
+                    <div>
+                      <strong className="text-ink font-semibold">
+                        {IS_STATIC_BUILD ? 'Static snapshot:' : 'Live feed:'}
+                      </strong>{' '}
+                      {IS_STATIC_BUILD
+                        ? 'This offline edition bundles a weekly snapshot of OpenRouter and Hugging Face lists.'
+                        : liveData?.fetchedAt
+                        ? `Last pulled from OpenRouter & Hugging Face ${formatRelativeAge(liveData.fetchedAt)} (${formatUtcStamp(liveData.fetchedAt)}).`
+                        : 'Currently showing the built-in curated baseline. Click Sync Live Data to pull current model lists, prices, and downloads.'}
+                    </div>
+                    <div>
+                      <strong className="text-ink font-semibold">Specs last reviewed:</strong>{' '}
+                      {formatRelativeAge(veracityMeta.lastCheckedAt) && (
+                        <span className="text-ink font-medium">{formatRelativeAge(veracityMeta.lastCheckedAt)} · </span>
+                      )}
+                      <span className="font-mono tabular-nums text-ink">
+                        {formatUtcStamp(veracityMeta.lastCheckedAt)}
+                      </span>{' '}
+                      — when curated model facts, licenses, and comparisons were last checked against upstream sources.
+                    </div>
+                  </div>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (!IS_STATIC_BUILD) {
+                    void syncLiveData(true);
+                  }
+                  navigateTo({ tab: 'top' });
+                }}
+                disabled={isSyncing}
+                title={
+                  IS_STATIC_BUILD
+                    ? 'View built-in model lists (live fetching requires the local server)'
+                    : 'Pull current model lists, pricing, and downloads from OpenRouter and Hugging Face'
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ink text-ink-contrast text-xs font-medium hover:bg-ink-hover disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
+                <span>{IS_STATIC_BUILD ? 'Static Edition' : isSyncing ? 'Syncing…' : 'Sync Live Data'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Row 2: Unified navigation tabs + Help / Details toggle */}
+        <div className="border-t border-border-hairline bg-surface/70">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+            <nav
+              className="flex items-center gap-4 lg:gap-5 text-xs sm:text-[13px] overflow-x-auto min-w-0 flex-1 py-2"
+              aria-label="Primary navigation"
+            >
+              {NAV_ITEMS.map((item) => {
+                const active = activeTab === item.id;
+                return (
+                  <a
+                    key={item.id}
+                    href={buildAtlasHref({ tab: item.id })}
+                    onClick={(e) => {
+                      if (isPlainLeftClick(e)) {
+                        e.preventDefault();
+                        navigateTo({ tab: item.id });
+                      }
+                    }}
+                    aria-current={active ? 'page' : undefined}
+                    className={`py-0.5 whitespace-nowrap shrink-0 transition-colors border-b-2 inline-flex items-center gap-1.5 ${
+                      active
+                        ? 'border-lapis text-ink font-semibold'
+                        : 'border-transparent text-ink-secondary hover:text-ink font-medium'
+                    }`}
+                  >
+                    <TabIcon tab={item.id} className={`w-3.5 h-3.5 shrink-0 ${active ? 'opacity-90' : 'opacity-65'}`} />
+                    {item.label}
+                  </a>
+                );
+              })}
+            </nav>
+
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 py-1.5">
+              <StartHereButton onNavigate={(tab) => navigateTo({ tab })} />
+              <span className="hidden lg:inline-flex">
+                <ExpertToggle />
+              </span>
+              <span className="inline-flex lg:hidden">
+                <ExpertToggle compact />
+              </span>
+            </div>
           </div>
         </div>
       </header>
@@ -1207,6 +1314,8 @@ export default function App() {
             activeHardwarePresetId={activeHardwarePresetId}
             customHardwareProfiles={customHardwareProfiles}
             onSaveHardwarePreset={handleSaveHardwarePreset}
+            onUpdateHardwarePreset={handleUpdateHardwarePreset}
+            onRestoreDefaultHardwarePresets={handleRestoreDefaultHardwarePresets}
             onApplyHardwarePreset={handleApplyHardwarePreset}
             onDeleteHardwarePreset={handleDeleteHardwarePreset}
             kvQuantId={kvQuantId}
@@ -1244,8 +1353,8 @@ export default function App() {
           <span>Inference and Model Atlas · MIT Open-Source Research Reference</span>
           <span className="text-right">
             {IS_STATIC_BUILD
-              ? `Static / offline edition · Weekly live snapshot · Last veracity checked ${formatUtcStamp(veracityMeta.lastCheckedAt)}`
-              : `Live sources: OpenRouter, Hugging Face & GitHub Releases APIs · Last veracity checked ${formatUtcStamp(veracityMeta.lastCheckedAt)}`}
+              ? `Static / offline edition · Weekly snapshot · Specs reviewed ${formatUtcStamp(veracityMeta.lastCheckedAt)}`
+              : `Sources: OpenRouter, Hugging Face & GitHub Releases · Specs reviewed ${formatUtcStamp(veracityMeta.lastCheckedAt)}`}
           </span>
         </div>
       </footer>

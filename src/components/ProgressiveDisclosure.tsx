@@ -14,9 +14,11 @@ import { GLOSSARY, type GlossaryKey } from '../data/glossary';
 const STORAGE_KEY = 'llm-atlas-progressive-v1';
 
 interface ProgressiveState {
+  showAllDetails: boolean;
+  /** @deprecated Alias of showAllDetails for compatibility */
   expertMode: boolean;
-  setExpertMode: (value: boolean) => void;
-  toggleExpertMode: () => void;
+  setShowAllDetails: (value: boolean) => void;
+  toggleShowAllDetails: () => void;
   sections: Record<string, boolean>;
   isSectionOpen: (id: string, defaultOpen?: boolean) => boolean;
   toggleSection: (id: string, defaultOpen?: boolean) => void;
@@ -25,62 +27,87 @@ interface ProgressiveState {
 
 const ProgressiveContext = createContext<ProgressiveState | null>(null);
 
-function loadStored(): { expertMode: boolean; sections: Record<string, boolean> } {
+function loadStored(): { showAllDetails: boolean; sections: Record<string, boolean> } {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { expertMode: false, sections: {} };
-    const parsed = JSON.parse(raw) as { expertMode?: unknown; sections?: unknown };
+    if (!raw) return { showAllDetails: false, sections: {} };
+    const parsed = JSON.parse(raw) as {
+      showAllDetails?: unknown;
+      expertMode?: unknown;
+      sections?: unknown;
+    };
     const sections: Record<string, boolean> = {};
     if (parsed.sections && typeof parsed.sections === 'object') {
       for (const [key, value] of Object.entries(parsed.sections as Record<string, unknown>)) {
         if (typeof value === 'boolean') sections[key] = value;
       }
     }
-    return { expertMode: parsed.expertMode === true, sections };
+    return {
+      showAllDetails: parsed.showAllDetails === true || parsed.expertMode === true,
+      sections,
+    };
   } catch {
-    return { expertMode: false, sections: {} };
+    return { showAllDetails: false, sections: {} };
   }
 }
 
 export const ProgressiveProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const initial = useMemo(loadStored, []);
-  const [expertMode, setExpertMode] = useState<boolean>(initial.expertMode);
+  const [showAllDetails, setShowAllDetailsState] = useState<boolean>(initial.showAllDetails);
   const [sections, setSections] = useState<Record<string, boolean>>(initial.sections);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ expertMode, sections }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ showAllDetails, sections }));
     } catch {
       // ignore storage errors
     }
-  }, [expertMode, sections]);
+  }, [showAllDetails, sections]);
+
+  const setShowAllDetails = useCallback((value: boolean) => {
+    setShowAllDetailsState(value);
+    // Clear individual overrides so toggling Show all details cleanly expands or restores defaults everywhere.
+    setSections({});
+  }, []);
+
+  const toggleShowAllDetails = useCallback(() => {
+    setShowAllDetailsState((prev) => !prev);
+    setSections({});
+  }, []);
 
   const isSectionOpen = useCallback(
-    (id: string, defaultOpen = true) => sections[id] ?? defaultOpen,
-    [sections]
+    (id: string, defaultOpen = true) => {
+      if (id in sections) return sections[id];
+      return showAllDetails ? true : defaultOpen;
+    },
+    [sections, showAllDetails]
   );
 
-  const toggleSection = useCallback((id: string, defaultOpen = true) => {
-    setSections((prev) => {
-      const current = prev[id] ?? defaultOpen;
-      return { ...prev, [id]: !current };
-    });
-  }, []);
+  const toggleSection = useCallback(
+    (id: string, defaultOpen = true) => {
+      setSections((prev) => {
+        const current = id in prev ? prev[id] : showAllDetails ? true : defaultOpen;
+        return { ...prev, [id]: !current };
+      });
+    },
+    [showAllDetails]
+  );
 
   const value = useMemo<ProgressiveState>(
     () => ({
-      expertMode,
-      setExpertMode,
-      toggleExpertMode: () => setExpertMode((v) => !v),
+      showAllDetails,
+      expertMode: showAllDetails,
+      setShowAllDetails,
+      toggleShowAllDetails,
       sections,
       isSectionOpen,
       toggleSection,
       resetDisclosure: () => {
-        setExpertMode(false);
+        setShowAllDetailsState(false);
         setSections({});
       },
     }),
-    [expertMode, sections, isSectionOpen, toggleSection]
+    [showAllDetails, setShowAllDetails, toggleShowAllDetails, sections, isSectionOpen, toggleSection]
   );
 
   return <ProgressiveContext.Provider value={value}>{children}</ProgressiveContext.Provider>;
@@ -94,24 +121,27 @@ export function useProgressive(): ProgressiveState {
   return ctx;
 }
 
-/** Header toggle: "Show all technical fields" persisted in localStorage. */
+/** Header toggle: "Show all details" expands extra sections and cards, persisted in localStorage. */
 export const ExpertToggle: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
-  const { expertMode, toggleExpertMode } = useProgressive();
+  const { showAllDetails, toggleShowAllDetails } = useProgressive();
   return (
     <button
       type="button"
-      onClick={toggleExpertMode}
-      aria-pressed={expertMode}
-      title="Show every technical field and expand all 'More detail' sections"
+      onClick={toggleShowAllDetails}
+      aria-pressed={showAllDetails}
+      title={
+        showAllDetails
+          ? 'Return to compact view with secondary sections collapsed'
+          : 'Expand all extra cards, formulas, and detail sections'
+      }
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-        expertMode
+        showAllDetails
           ? 'bg-lapis text-white border-lapis'
           : 'bg-surface text-ink-secondary border-border-hairline hover:border-border-strong hover:text-ink'
       }`}
     >
       <SlidersHorizontal className="w-3 h-3" aria-hidden="true" />
-      {compact ? 'Expert' : 'Show all technical fields'}
-      {!compact && <span className="opacity-70">({expertMode ? 'on' : 'off'})</span>}
+      {compact ? (showAllDetails ? 'All open' : 'Details') : showAllDetails ? 'Hide extra details' : 'Show all details'}
     </button>
   );
 };
@@ -206,27 +236,20 @@ export const Hint: React.FC<{ termKey: GlossaryKey; className?: string }> = ({ t
   <GlossaryTrigger termKey={termKey} trigger="icon" className={className} />
 );
 
-/** Expandable "More detail" panel; collapsed by default, forced open in expert mode. */
+/** Expandable "More detail" panel; collapsed by default, opens with "Show all details", always individually collapsible. */
 export const MoreDetail: React.FC<{
   id: string;
   label?: string;
+  hideLabel?: string;
   children: React.ReactNode;
   className?: string;
-}> = ({ id, label = 'More detail', children, className = '' }) => {
-  const { expertMode, isSectionOpen, toggleSection } = useProgressive();
-  const open = expertMode || isSectionOpen(id, false);
-
-  if (expertMode) {
-    return (
-      <div className={`pt-3 border-t border-border-hairline ${className}`}>
-        <div className="text-[11px] font-medium text-ink-muted mb-2">Technical detail</div>
-        {children}
-      </div>
-    );
-  }
+  borderless?: boolean;
+}> = ({ id, label = 'More detail', hideLabel = 'Hide detail', children, className = '', borderless = false }) => {
+  const { isSectionOpen, toggleSection } = useProgressive();
+  const open = isSectionOpen(id, false);
 
   return (
-    <div className={`pt-3 border-t border-border-hairline ${className}`}>
+    <div className={`${borderless ? '' : 'pt-3 border-t border-border-hairline'} ${className}`}>
       <button
         type="button"
         onClick={() => toggleSection(id, false)}
@@ -234,10 +257,10 @@ export const MoreDetail: React.FC<{
         className="inline-flex items-center gap-1.5 text-xs font-medium text-lapis hover:underline cursor-pointer"
       >
         <ChevronDown
-          className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`w-3.5 h-3.5 transition-transform shrink-0 ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
-        {open ? 'Hide detail' : label}
+        {open ? hideLabel : label}
       </button>
       {open && <div className="mt-3">{children}</div>}
     </div>
@@ -371,7 +394,7 @@ export const StartHereButton: React.FC<{
                   New here? Start with these four steps
                 </h2>
                 <p className="text-xs text-ink-secondary mt-0.5">
-                  Simple by default — turn on “Show all technical fields” in the header any time for full depth.
+                  Compact by default — use any expand arrow to open a section, or click “Show all details” in the header.
                 </p>
               </div>
               <button
